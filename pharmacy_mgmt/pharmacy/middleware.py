@@ -1,4 +1,5 @@
 import json
+import logging
 import time
 import urllib.error
 import urllib.request
@@ -14,6 +15,7 @@ LICENSE_KEY = settings.LICENSE_KEY
 CHECK_EVERY = 600  # seconds between checks
 
 _cache = {'ok': True, 'at': 0.0}
+log = logging.getLogger(__name__)
 
 
 def _licence_ok():
@@ -21,8 +23,17 @@ def _licence_ok():
         with urllib.request.urlopen(f'{LICENSE_URL}/{LICENSE_KEY}', timeout=5) as r:
             data = json.loads(r.read() or b'{}')
     except urllib.error.HTTPError as e:
-        return e.code >= 500           # 404/403/410 → key unknown or revoked
-    except (urllib.error.URLError, OSError, ValueError):
+        # Only the licence server's own {"error": ...} 404 means the key is unknown or revoked.
+        # Any other error page (wrong address, firewall, server down) keeps the last result.
+        try:
+            unknown_key = e.code == 404 and 'error' in json.loads(e.read() or b'{}')
+        except ValueError:
+            unknown_key = False
+        log.warning('Licence check: HTTP %s from %s (%s)', e.code, LICENSE_URL,
+                    'key unknown, blocking' if unknown_key else 'keeping last result')
+        return False if unknown_key else _cache['ok']
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        log.warning('Licence check: %s unreachable (%r), keeping last result', LICENSE_URL, e)
         return _cache['ok']            # server unreachable → keep last result
     state = str(data.get('state') or data.get('status') or '').lower()
     suspend_on = data.get('suspendOn')  # 'YYYY-MM-DD': unpaid bill + grace period
@@ -40,7 +51,10 @@ class LicenseMiddleware:
             if not (LICENSE_URL and LICENSE_KEY):
                 _cache['ok'] = False
             elif time.time() - _cache['at'] > CHECK_EVERY:
-                _cache.update(ok=_licence_ok(), at=time.time())
+                ok = _licence_ok()
+                if ok != _cache['ok'] or not _cache['at']:
+                    log.warning('Licence check: site %s', 'active' if ok else 'BLOCKED')
+                _cache.update(ok=ok, at=time.time())
             if not _cache['ok']:
                 return HttpResponse(
                     '<h2>Subscription inactive</h2><p>This service is suspended. '

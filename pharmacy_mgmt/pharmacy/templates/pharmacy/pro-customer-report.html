@@ -120,62 +120,7 @@
 <div class="app">
 
   <!-- SIDEBAR -->
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="brand__text">
-        <h1>Peoples Pharma</h1>
-        <span>Admin</span>
-      </div>
-    </div>
-    <ul class="nav">
-      <li><a href="{% url 'pharmacy:dashboard' %}" class="nav__link ">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
-        Dashboard
-      </a></li>
-      <li><a href="{% url 'pharmacy:add_medicine' %}" class="nav__link">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M11 7v8M7 11h8"/><path d="M21 21l-3.5-3.5" stroke-opacity="0"/></svg>
-        Add Medicine
-      </a></li>
-      <li><a href="{% url 'pharmacy:add_salesman' %}" class="nav__link">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-        Add Salesman
-      </a></li>
-      <li><a href="{% url 'pharmacy:add_edit_company' %}" class="nav__link">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg>
-        Add/Edit Company
-      </a></li>
-      <li><a href="{% url 'pharmacy:pro_customer' %}" class="nav__link">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/></svg>
-        Pro Customers
-      </a></li>
-      <li><a href="{% url 'pharmacy:pro_customer_report' %}" class="nav__link is-active">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10M10 19V4M16 19v-7M22 19H2"/></svg>
-        Customer Report
-        <span class="nav__pulse"></span>
-      </a></li>
-      <li><a href="{% url 'pharmacy:edit_medicine' %}" class="nav__link">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h2l2.6 12.3a2 2 0 0 0 2 1.7h8.8a2 2 0 0 0 2-1.6L21 8H6"/></svg>
-        Edit Medicines
-      </a></li>
-      <li><a href="{% url 'pharmacy:edit_invoice_medicine' %}" class="nav__link">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h2l2.6 12.3a2 2 0 0 0 2 1.7h8.8a2 2 0 0 0 2-1.6L21 8H6"/></svg>
-        Edit Invoice Medicine
-      </a></li>
-      <li><a href="{% url 'pharmacy:sales_report' %}" class="nav__link">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10M10 19V4M16 19v-7M22 19H2"/></svg>
-        Sales Report
-      </a></li>
-      <li><a href="{% url 'pharmacy:sales_history' %}" class="nav__link">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-        Sales History
-      </a></li>
-    </ul>
-    <div class="sidebar__spacer"></div>
-    <a href="{% url 'pharmacy:logout' %}" class="nav__logout">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
-      Logout
-    </a>
-  </aside>
+  {% include 'pharmacy/sidebar.html' %}
 
   <!-- MAIN -->
   <main class="main">

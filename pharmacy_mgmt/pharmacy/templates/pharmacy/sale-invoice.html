@@ -1,0 +1,119 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sale {{ invoice.invoice_no }} · Peoples Pharma</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'Style/medicine_list.css' %}">
+  <style>
+    .inv-meta{display:flex; gap:28px; flex-wrap:wrap; padding:16px 18px; border-bottom:1px solid var(--border);}
+    .inv-meta div span{display:block; font-size:11px; font-weight:700; color:var(--ink-faint);
+                       text-transform:uppercase; letter-spacing:.04em; margin-bottom:3px;}
+    .inv-meta div strong{font-size:14.5px; color:var(--ink);}
+    .inv-no{font-family:ui-monospace, Consolas, monospace;}
+    .toolbar{display:flex; gap:10px; margin-bottom:16px;}
+    .btn-small{background:var(--accent); color:#fff; border:none; border-radius:var(--radius-sm);
+               padding:8px 14px; font-size:12.5px; font-weight:700; cursor:pointer; text-decoration:none;}
+    .btn-small:hover{background:var(--accent-dark);}
+    .link-btn{font-size:13px; color:var(--accent); font-weight:700;}
+
+    .buy-summary{display:flex; justify-content:flex-end; margin-top:16px;}
+    .summary-card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg);
+                  box-shadow:var(--shadow-card); padding:8px 26px; width:520px; max-width:100%;}
+    .summary-line{display:flex; justify-content:space-between; align-items:center; padding:11px 0; font-size:13.5px;
+                  color:var(--ink-soft); border-bottom:1px solid var(--border); gap:12px;}
+    .summary-line:last-child{border-bottom:none;}
+    .summary-line strong{color:var(--ink);}
+    .summary-line.total{color:var(--accent-dark); font-weight:700; font-size:15px;}
+    .summary-line.total strong{color:var(--accent-dark); font-size:16px;}
+
+    .flash{padding:11px 16px; border-radius:var(--radius-sm); margin-bottom:14px; font-size:13.5px; font-weight:600;}
+    .flash.success{background:var(--accent-soft); color:var(--accent-dark);}
+    .flash.error{background:#FBEAE9; color:var(--data-coral);}
+  </style>
+</head>
+<body>
+<div class="app">
+
+  {% include 'pharmacy/sidebar.html' %}
+
+  <main class="main">
+
+    <div class="topbar">
+      <div>
+        <h2>Sale <span class="inv-no">{{ invoice.invoice_no }}</span></h2>
+        <p>Medicines sold on this invoice.</p>
+      </div>
+      <a href="{% url pages.list %}" class="link-btn">← Back to {{ pages.title }}</a>
+    </div>
+
+    {% for message in messages %}
+      <div class="flash {% if message.tags == 'error' %}error{% else %}success{% endif %}">{{ message }}</div>
+    {% endfor %}
+
+    <div class="toolbar">
+      <a href="{{ print_url }}" class="btn-small">🖨 Print Receipt</a>
+    </div>
+
+    <section class="table-card">
+      <div class="inv-meta">
+        <div><span>Sale Invoice No</span><strong class="inv-no">{{ invoice.invoice_no }}</strong></div>
+        <div><span>Date &amp; Time</span><strong>{{ invoice.created_at|date:"d M Y, h:i A" }}</strong></div>
+        {% if invoice.pro_customer %}
+          <div><span>Pro Customer</span><strong>{{ invoice.pro_customer.name }}</strong></div>
+          <div><span>Phone</span><strong>{{ invoice.pro_customer.phone_number }}</strong></div>
+        {% else %}
+          <div><span>Customer</span><strong>{{ invoice.customer_name|default:"Walk-in" }}</strong></div>
+        {% endif %}
+        <div><span>Sold by</span><strong>{{ invoice.salesman.get_full_name|default:invoice.salesman.username|default:"—" }}</strong></div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Product Name</th>
+            <th>Product Type</th>
+            <th class="num">Quantity</th>
+            <th class="num">Sale Price / Unit</th>
+            <th class="num">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in items %}
+          <tr>
+            <td style="color:var(--ink-faint); font-size:12px;">{{ forloop.counter }}</td>
+            <td style="font-weight:600;">{{ s.medicine.name }}</td>
+            <td><span class="pill">{{ s.medicine.product_type }}</span></td>
+            <td class="num">{{ s.quantity_sold }}</td>
+            <td class="num">৳{{ s.price_per_unit }}</td>
+            <td class="num" style="font-weight:700;">৳{{ s.item_total|floatformat:2 }}</td>
+          </tr>
+          {% empty %}
+          <tr class="row-empty"><td colspan="6">No items on this invoice.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <div class="buy-summary">
+      <div class="summary-card">
+        <div class="summary-line"><span>Total Price</span><strong>৳{{ invoice.subtotal|floatformat:2 }}</strong></div>
+        {% if invoice.kind == 'wholesale' %}
+        <div class="summary-line"><span>Discount</span><strong>- ৳{{ invoice.discount|floatformat:2 }}</strong></div>
+        {% else %}
+        <div class="summary-line">
+          <span>Overall Discount{% if overall_discount and invoice.discount_value %} ({% if invoice.discount_type == 'percent' %}{{ invoice.discount_value|floatformat:"-2" }}%{% else %}৳{{ invoice.discount_value|floatformat:2 }}{% endif %}){% endif %}</span>
+          <strong>- ৳{{ overall_discount|floatformat:2 }}</strong>
+        </div>
+        {% endif %}
+        <div class="summary-line total"><span>Total Price After Discount</span><strong>৳{{ invoice.final_price|floatformat:2 }}</strong></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+</body>
+</html>

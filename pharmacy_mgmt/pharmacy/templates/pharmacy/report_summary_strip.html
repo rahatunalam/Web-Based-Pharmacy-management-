@@ -1,27 +1,18 @@
 <div class="summary-strip">
   <div class="strip-card">
+    <div class="strip-card__label">Walk-in Sales</div>
+    <div class="strip-card__value teal">৳{{ totals.retail_amount|floatformat:2 }}</div>
+  </div>
+  <div class="strip-card">
+    <div class="strip-card__label">Wholesale</div>
+    <div class="strip-card__value" style="color:var(--data-blue);">৳{{ totals.wholesale_amount|floatformat:2 }}</div>
+  </div>
+  <div class="strip-card">
+    <div class="strip-card__label">Pro Customer Sales</div>
+    <div class="strip-card__value" style="color:#B9771A;">৳{{ totals.pro_amount|floatformat:2 }}</div>
+  </div>
+  <div class="strip-card">
     <div class="strip-card__label">Total Sales</div>
-    <div class="strip-card__value teal">
-      ৳{{ totals.sale_amount|floatformat:2 }}
-    </div>
+    <div class="strip-card__value" style="color:var(--accent-dark);">৳{{ totals.total_amount|floatformat:2 }}</div>
   </div>
-  <div class="strip-card">
-    <div class="strip-card__label">Total Wholesale</div>
-    <div class="strip-card__value blue" style="color:var(--data-blue);">
-      ৳{{ totals.wholesale_amount|floatformat:2 }}
-    </div>
-  </div>
-  <div class="strip-card">
-    <div class="strip-card__label">Total Purchases</div>
-    <div class="strip-card__value coral" style="color:var(--data-coral);">
-      ৳{{ totals.purchase_amount|floatformat:2 }}
-    </div>
-  </div>
-  <div class="strip-card">
-    <div class="strip-card__label">Net Revenue</div>
-    <div class="strip-card__value"
-      style="color:{% if totals.net >= 0 %}var(--accent){% else %}var(--data-coral){% endif %}">
-      ৳{{ totals.net|floatformat:2 }}
-    </div>
-   </div>
 </div>

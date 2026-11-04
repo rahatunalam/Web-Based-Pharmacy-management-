@@ -3,11 +3,6 @@ const tableBody     = document.getElementById('medicineTableBody');
 const hiddenInputs  = document.getElementById('hiddenInputs');
 const discountInput = document.getElementById('discount');
 const emptyRow      = document.getElementById('emptyRow');
-// Initialize medicine search — fills price from dropdown selection
-initMedicineSearch((medicine) => {
-    // When user selects from dropdown, focus quantity field
-    document.getElementById('saleQuantity').focus();
-});
 
 let rowCount        = 0;
 let runningSubtotal = 0;
@@ -16,20 +11,18 @@ const currency = n => '৳' + parseFloat(n).toLocaleString(
     undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }
 );
 
+// Summary card: overall discount as % of the total or a ৳ amount (Django recalculates on save)
 function updateSummary() {
-    // Read as percentage, calculate taka amount
-    const discountPercent = parseFloat(discountInput.value) || 0;
-    const discount        = runningSubtotal * (discountPercent / 100);
-    const finalPrice      = Math.max(0, runningSubtotal - discount);
+    const isPercent = document.querySelector('[name=overall_discount_type]:checked').value === 'percent';
+    discountInput.max = isPercent ? 100 : '';
+    let value = Math.max(parseFloat(discountInput.value) || 0, 0);
+    if (isPercent) value = Math.min(value, 100);
+    const discount   = Math.min(isPercent ? runningSubtotal * value / 100 : value, runningSubtotal);
+    const finalPrice = runningSubtotal - discount;
 
     document.getElementById('displaySubtotal').textContent = currency(runningSubtotal);
-    document.getElementById('displayDiscount').textContent = currency(discount) + ` (${discountPercent}%)`;
+    document.getElementById('displayDiscount').textContent = '- ' + currency(discount);
     document.getElementById('displayFinal').textContent    = currency(finalPrice);
-
-    // Save taka amount to hidden inputs — view stores taka, not percent
-    setHidden('subtotal',    runningSubtotal);
-    setHidden('discount',    discount);
-    setHidden('final_price', finalPrice);
 }
 
 function setHidden(name, value) {
@@ -45,11 +38,14 @@ function setHidden(name, value) {
 }
 
 function updateTotalCount() {
-    // ✅ Only count rows with data-index — ignores the emptyRow placeholder
-    const count = tableBody.querySelectorAll('tr[data-index]').length;
-    setHidden('total_count', count);
+    // Django loops over row numbers 0..total_count-1 and skips the ones that were deleted
+    setHidden('total_count', rowCount);
+
+    // Keep the # column 1..n after rows are removed
+    tableBody.querySelectorAll('tr[data-index]').forEach((row, i) => { row.cells[0].textContent = i + 1; });
 
     // Update the badge in the card header
+    const count = tableBody.querySelectorAll('tr[data-index]').length;
     const badge = document.getElementById('itemCount');
     if (badge) badge.textContent = count + (count === 1 ? ' item' : ' items');
 }
@@ -72,6 +68,7 @@ function attachDeleteHandler(button, index, itemTotal) {
 }
 
 discountInput.addEventListener('input', updateSummary);
+document.querySelectorAll('[name=overall_discount_type]').forEach(r => r.addEventListener('change', updateSummary));
 
 // Store the autocomplete instance so we can read the type
 const medicineSearch = initMedicineSearch((medicine) => {
@@ -116,9 +113,9 @@ form.addEventListener('submit', async e => {
     const row = document.createElement('tr');
     row.dataset.index = index;
     row.innerHTML = `
-        <td style="color:var(--ink-faint); font-size:12px;">${rowCount + 1}</td>
-        <td style="font-weight:600;">${name}</td>
-        <td><span class="pill">${data.product_type}</span></td>
+        <td style="color:var(--ink-faint); font-size:12px;"></td>
+        <td style="font-weight:600;"></td>
+        <td><span class="pill"></span></td>
         <td class="num">${quantity}</td>
         <td class="num">${currency(price)}</td>
         <td class="num">${currency(itemTotal)}</td>
@@ -133,17 +130,13 @@ form.addEventListener('submit', async e => {
             </button>
         </td>
     `;
+    row.cells[1].textContent = name;
+    row.querySelector('.pill').textContent = data.product_type;
     tableBody.appendChild(row);
     attachDeleteHandler(row.querySelector('.row-delete'), index, itemTotal);
 
-    // ✅ also store the type in hidden inputs so the view can use it
-    const fields = {
-        name,
-        type: data.product_type,   // ← add type
-        quantity,
-        price,
-        total: itemTotal
-    };
+    // Hidden inputs so the view can read this row (it uses the medicine's own sale price)
+    const fields = { name, type: data.product_type, quantity };
     for (const [key, val] of Object.entries(fields)) {
         const input       = document.createElement('input');
         input.type        = 'hidden';

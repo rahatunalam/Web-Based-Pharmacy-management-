@@ -12,23 +12,14 @@ const currency = n => '৳' + parseFloat(n).toLocaleString(
     undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }
 );
 
+// Summary card: the discount is the sum of the rows' discounts (read-only). Django recalculates on save.
 function updateSummary() {
-    // ✅ use runningDiscount — not 'discount' which was never defined
-    const finalPrice = Math.max(0, runningSubtotal - runningDiscount);
-    const effectivePercent = runningSubtotal > 0
-        ? ((runningDiscount / runningSubtotal) * 100).toFixed(1)
-        : 0;
+    const finalPrice = runningSubtotal - runningDiscount;
+    const percent = runningSubtotal > 0 ? (runningDiscount / runningSubtotal * 100).toFixed(1) : 0;
 
     document.getElementById('displaySubtotal').textContent = currency(runningSubtotal);
-    // ✅ fixed template literal — use ${} not \( \)
-    document.getElementById('displayDiscount').textContent =
-        `${currency(runningDiscount)} (${effectivePercent}%)`;
+    document.getElementById('displayDiscount').textContent = `${currency(runningDiscount)} (${percent}%)`;
     document.getElementById('displayFinal').textContent    = currency(finalPrice);
-
-    setHidden('subtotal',    runningSubtotal.toFixed(2));
-    // ✅ use runningDiscount
-    setHidden('discount',    runningDiscount.toFixed(2));
-    setHidden('final_price', finalPrice.toFixed(2));
 }
 
 function setHidden(name, value) {
@@ -44,8 +35,8 @@ function setHidden(name, value) {
 }
 
 function updateTotalCount() {
-    const count = tableBody.querySelectorAll('tr[data-index]').length;
-    setHidden('total_count', count);
+    // Django loops over row numbers 0..total_count-1 and skips the ones that were deleted
+    setHidden('total_count', rowCount);
 }
 
 // ✅ fixed — now accepts 4 params correctly (removed unused itemFinalTotal param)
@@ -66,12 +57,14 @@ function attachDeleteHandler(button, index, itemTotal, itemDiscount) {
     });
 }
 
-// Initialize medicine autocomplete
+// Initialize medicine autocomplete; keep the instance so the selected type goes to the price lookup
+let medicineSearch = null;
 if (typeof initMedicineSearch === 'function') {
-    initMedicineSearch((medicine) => {
+    medicineSearch = initMedicineSearch((medicine) => {
         const customPriceInput = document.getElementById('customPrice');
         if (customPriceInput) {
-            customPriceInput.placeholder = `Default: ৳${medicine.price.toFixed(2)}`;
+            // Start from the medicine's sale price; it can still be changed for this buyer
+            customPriceInput.value = medicine.price.toFixed(2);
         }
 
         // Fill discount field with company's discount percentage
@@ -98,7 +91,7 @@ form.addEventListener('submit', async e => {
     if (!name || !quantity) return;
 
     const response = await fetch(
-        `/get-wholesale-price/?name=${encodeURIComponent(name)}`
+        `/get-wholesale-price/?name=${encodeURIComponent(name)}&type=${encodeURIComponent(medicineSearch ? medicineSearch.getSelectedType() : '')}`
     );
     const data = await response.json();
 
@@ -149,13 +142,13 @@ form.addEventListener('submit', async e => {
     // ✅ fixed — pass only 4 args matching the function definition
     attachDeleteHandler(row.querySelector('.row-delete'), index, itemTotal, itemDiscountAmount);
 
-    // Inject hidden inputs — total stores the after-discount amount
+    // Hidden inputs: Django recalculates the totals from price, quantity and the row's discount %
     const fields = {
         name,
         type:     data.product_type,
         quantity,
         price,
-        total:    itemFinalTotal,
+        discount: discountPercent,
     };
     for (const [key, val] of Object.entries(fields)) {
         const input         = document.createElement('input');
@@ -171,6 +164,7 @@ form.addEventListener('submit', async e => {
     rowCount++;
     updateTotalCount();
     updateSummary();
+    if (medicineSearch) medicineSearch.reset();
     form.reset();
     document.getElementById('productName').focus();
 });

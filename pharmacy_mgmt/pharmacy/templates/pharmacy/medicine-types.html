@@ -1,0 +1,121 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Medicine Type · Peoples Pharma</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'Style/medicine_list.css' %}">
+  <style>
+    .type-form{display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap;}
+    .type-form .field{min-width:260px;}
+    .inline-edit{display:flex; gap:8px; align-items:center;}
+    .inline-edit input{border:1px solid var(--border); border-radius:var(--radius-sm); padding:7px 10px;
+                       font-size:13.5px; background:#FBFCFC; min-width:200px;}
+    .actions{display:flex; gap:8px; justify-content:flex-end; align-items:center;}
+    .btn-small{background:var(--accent); color:#fff; border:none; border-radius:var(--radius-sm);
+               padding:7px 12px; font-size:12.5px; font-weight:700; cursor:pointer; text-decoration:none;}
+    .btn-small:hover{background:var(--accent-dark);}
+    .btn-ghost{border:1px solid var(--accent); color:var(--accent-dark); border-radius:var(--radius-sm);
+               padding:6px 12px; font-size:12.5px; font-weight:700; text-decoration:none; background:none;}
+    .btn-ghost:hover{background:var(--accent-soft);}
+    .link-btn{font-size:13px; color:var(--accent); font-weight:700;}
+    .in-use{color:var(--ink-faint); font-size:12px;}
+    .flash{padding:11px 16px; border-radius:var(--radius-sm); margin-bottom:14px; font-size:13.5px; font-weight:600;}
+    .flash.success{background:var(--accent-soft); color:var(--accent-dark);}
+    .flash.error{background:#FBEAE9; color:var(--data-coral);}
+  </style>
+</head>
+<body>
+<div class="app">
+
+  {% include 'pharmacy/sidebar.html' %}
+
+  <main class="main">
+
+    <div class="topbar">
+      <div>
+        <h2>Medicine Type</h2>
+        <p>Types offered when buying or editing medicines (Tablet, Capsule, Syrup ...)</p>
+      </div>
+    </div>
+
+    {% for message in messages %}
+      <div class="flash {% if message.tags == 'error' %}error{% else %}success{% endif %}">{{ message }}</div>
+    {% endfor %}
+
+    {% if 'medicine_type' in write_features %}
+    <section class="form-card">
+      <div class="form-card__title">Add New Type</div>
+      <form method="post" action="{% url 'pharmacy:medicine_types' %}" class="type-form">
+        {% csrf_token %}
+        <div class="field">
+          <label for="name">Type Name</label>
+          <input type="text" id="name" name="name" placeholder="e.g. Suspension" maxlength="50" required>
+        </div>
+        <button type="submit" class="btn-add">＋ Add Type</button>
+      </form>
+    </section>
+    {% endif %}
+
+    <section class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Type</th>
+            <th class="num">Medicines</th>
+            {% if 'medicine_type' in write_features %}<th class="num">Actions</th>{% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in types %}
+          <tr>
+            <td style="color:var(--ink-faint); font-size:12px;">{{ forloop.counter }}</td>
+            <td>
+              {% if editing_pk == t.pk %}
+                <form method="post" action="{% url 'pharmacy:medicine_type_save' t.pk %}" class="inline-edit">
+                  {% csrf_token %}
+                  <input type="text" name="name" value="{{ t.name }}" maxlength="50" required autofocus>
+                  <button type="submit" class="btn-small">✓ Save</button>
+                  <a href="{% url 'pharmacy:medicine_types' %}" class="link-btn">Cancel</a>
+                </form>
+              {% else %}
+                <span class="pill">{{ t.name }}</span>
+              {% endif %}
+            </td>
+            <td class="num">{{ t.medicine_count }}</td>
+            {% if 'medicine_type' in write_features %}
+            <td class="num">
+              <div class="actions">
+                {% if editing_pk != t.pk %}
+                  <a href="?edit={{ t.pk }}" class="btn-ghost">✎ Edit</a>
+                {% endif %}
+                {% if t.medicine_count %}
+                  <span class="in-use" title="Change these medicines' type in Edit Medicines before deleting">in use</span>
+                {% else %}
+                  <form method="post" action="{% url 'pharmacy:medicine_type_delete' t.pk %}"
+                        onsubmit="return confirm('Delete type {{ t.name|escapejs }}?')">
+                    {% csrf_token %}
+                    <button type="submit" class="row-delete" title="Delete">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg>
+                    </button>
+                  </form>
+                {% endif %}
+              </div>
+            </td>
+            {% endif %}
+          </tr>
+          {% empty %}
+          <tr class="row-empty"><td colspan="4">No medicine types yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+  </main>
+</div>
+</body>
+</html>

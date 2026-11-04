@@ -8,74 +8,26 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;1,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{% static 'Style/add_salesman.css' %}">
+<style>
+  .row-actions{display:flex; gap:8px; align-items:center; justify-content:flex-end;}
+  .btn-edit-row{border:1px solid var(--accent); color:var(--accent-dark); border-radius:var(--radius-sm);
+                padding:5px 12px; font-size:12.5px; font-weight:700; text-decoration:none;}
+  .btn-edit-row:hover{background:var(--accent-soft);}
+  .edit-row td{background:#FAFCFC;}
+  .edit-form{display:grid; grid-template-columns:1.2fr 1fr 1fr 1fr auto; gap:12px; align-items:end;}
+  .edit-actions{display:flex; gap:8px; align-items:center;}
+  .link-btn{font-size:13px; color:var(--accent); font-weight:700;}
+  .flash{padding:11px 16px; border-radius:var(--radius-sm); margin-bottom:14px; font-size:13.5px; font-weight:600;
+         background:var(--accent-soft); color:var(--accent-dark);}
+  @media (max-width:860px){ .edit-form{grid-template-columns:1fr;} }
+</style>
 </head>
 <body>
 
 <div class="app">
 
   <!-- ============ SIDEBAR ============ -->
-  <aside class="sidebar">
-    <div class="brand">
-     <!--<div class="brand__mark">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#14B8A6"><path d="M12 2v20M2 12h20"/></svg>
-      </div>-->
-      <div class="brand__text">
-        <h1>Peoples Pharma</h1>
-        <span>Welcome, {{ request.user.username }}</span>
-      </div>
-    </div>
-
-    <ul class="nav">
-      <li><a href="{% url 'pharmacy:dashboard' %}" class="nav__link">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
-        Dashboard
-      </a></li>
-      <li><a href="{% url 'pharmacy:add_medicine' %}" class="nav__link">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M11 7v8M7 11h8"/></svg>
-        Add Medicine
-      </a></li>
-      <li><a href="{% url 'pharmacy:add_salesman' %}" class="nav__link is-active">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-        Add Salesman
-        <span class="nav__pulse"></span>
-      </a></li>
-      <li><a href="{% url 'pharmacy:add_edit_company' %}" class="nav__link">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg>
-        Add/Edit Company
-      </a></li>
-      <li><a href="{% url 'pharmacy:pro_customer' %}" class="nav__link">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/></svg>
-        Pro Customers
-      </a></li>
-      <li><a href="{% url 'pharmacy:pro_customer_report' %}" class="nav__link">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10M10 19V4M16 19v-7M22 19H2"/></svg>
-        Customer Report
-      </a></li>
-      <li><a href="{% url 'pharmacy:edit_medicine' %}" class="nav__link">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h2l2.6 12.3a2 2 0 0 0 2 1.7h8.8a2 2 0 0 0 2-1.6L21 8H6"/></svg>
-        Edit Medicines
-      </a></li>
-      <li><a href="{% url 'pharmacy:edit_invoice_medicine' %}" class="nav__link">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h2l2.6 12.3a2 2 0 0 0 2 1.7h8.8a2 2 0 0 0 2-1.6L21 8H6"/></svg>
-        Edit Invoice Medicine
-      </a></li>
-      <li><a href="{% url 'pharmacy:sales_report' %}" class="nav__link">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10M10 19V4M16 19v-7M22 19H2"/></svg>
-        Sales Report
-      </a></li>
-      <li><a href="{% url 'pharmacy:sales_history' %}" class="nav__link">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-        Sales History
-      </a></li>
-    </ul>
-
-    <div class="sidebar__spacer"></div>
-
-    <a href="{% url 'pharmacy:logout' %}" class="nav__logout">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
-      Logout
-    </a>
-  </aside>
+  {% include 'pharmacy/sidebar.html' %}
 
   <!-- ============ MAIN ============ -->
   <main class="main">
@@ -88,6 +40,10 @@
       <div>
       </div>
     </div>
+
+    {% for message in messages %}
+      <div class="flash">{{ message }}</div>
+    {% endfor %}
 
     <!-- Entry form -->
     <section class="form-card">
@@ -109,6 +65,15 @@
           <label for="password">Password</label>
           <input type="password" id="password" name="password"
             placeholder="Enter password" required>
+        </div>
+        <div class="field">
+          <label for="role">Role</label>
+          <select id="role" name="role">
+            <option value="">Default (Salesman)</option>
+            {% for role in roles %}
+              <option value="{{ role.pk }}">{{ role.name }}</option>
+            {% endfor %}
+          </select>
         </div>
         <button type="submit" class="btn-add">
           Save to Database
@@ -133,6 +98,7 @@
           <tr>
             <th>Salesman Name</th>
             <th>Username</th>
+            <th>Role</th>
             <!--<th>Password</th>-->
             <th></th>
           </tr>
@@ -142,8 +108,11 @@
         <tr>
           <td>{{ salesman.get_full_name|default:salesman.username }}</td>
           <td>{{ salesman.username }}</td>
+          <td><span class="pill">{{ salesman.user_role.role.name|default:"Salesman (default)" }}</span></td>
           <!--<td>{{ salesman.password }}</td>-->
           <td>
+            <div class="row-actions">
+            <a href="?edit={{ salesman.pk }}#salesman-{{ salesman.pk }}" class="btn-edit-row">✎ Edit</a>
             <form method="post"
               action="{% url 'pharmacy:delete_salesman' salesman.pk %}">
               {% csrf_token %}
@@ -158,11 +127,49 @@
                 </svg>
               </button>
             </form>
+            </div>
           </td>
         </tr>
+        {% if editing_pk == salesman.pk %}
+        <tr class="edit-row" id="salesman-{{ salesman.pk }}">
+          <td colspan="4">
+            <form method="post" action="{% url 'pharmacy:edit_salesman' salesman.pk %}" class="edit-form">
+              {% csrf_token %}
+              <div class="field">
+                <label>Salesman Name</label>
+                <input type="text" name="salesman_name" value="{% if edit_values %}{{ edit_values.salesman_name }}{% else %}{{ salesman.first_name }}{% endif %}" required>
+              </div>
+              <div class="field">
+                <label>Username</label>
+                <input type="text" name="username" value="{% if edit_values %}{{ edit_values.username }}{% else %}{{ salesman.username }}{% endif %}" required>
+              </div>
+              <div class="field">
+                <label>New Password</label>
+                <input type="password" name="password" placeholder="Leave blank to keep" autocomplete="new-password">
+              </div>
+              <div class="field">
+                <label>Role</label>
+                {% with current=salesman.user_role.role_id|stringformat:"s" %}
+                <select name="role">
+                  <option value="">Default (Salesman)</option>
+                  {% for role in roles %}
+                    <option value="{{ role.pk }}" {% if edit_values %}{% if edit_values.role == role.pk|stringformat:"s" %}selected{% endif %}{% elif current == role.pk|stringformat:"s" %}selected{% endif %}>{{ role.name }}</option>
+                  {% endfor %}
+                </select>
+                {% endwith %}
+              </div>
+              <div class="edit-actions">
+                <button type="submit" class="btn-add">✓ Save</button>
+                <a href="{% url 'pharmacy:add_salesman' %}" class="link-btn">Cancel</a>
+              </div>
+            </form>
+            {% if edit_error %}<p style="color:#E2574C; margin-top:8px;">{{ edit_error }}</p>{% endif %}
+          </td>
+        </tr>
+        {% endif %}
         {% empty %}
         <tr>
-          <td colspan="3"
+          <td colspan="4"
             style="text-align:center; color:#94A6A3; padding:30px;">
             No salesmen added yet.
           </td>

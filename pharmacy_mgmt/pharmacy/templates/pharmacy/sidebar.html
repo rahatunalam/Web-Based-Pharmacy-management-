@@ -1,0 +1,172 @@
+{# Shared sidebar: shows only the features the logged-in user's role allows (see pharmacy/permissions.py) #}
+<style>
+  .sidebar{overflow-y:auto;}
+  .nav__ro{margin-left:auto; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.05em;
+            padding:2px 6px; border-radius:999px; background:rgba(255,255,255,.12); opacity:.8;}
+  .nav__group{font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; opacity:.55; padding:14px 14px 4px;}
+</style>
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand__text">
+      <h1>Peoples Pharma</h1>
+      <span>Welcome, {{ request.user.username }}</span>
+    </div>
+  </div>
+
+  {% with cur=request.resolver_match.url_name %}
+  <ul class="nav">
+    {% if request.user.is_superuser %}<li class="nav__group">Admin</li>{% endif %}
+    {% if 'dashboard' in features %}
+    <li><a href="{% url 'pharmacy:dashboard' %}" class="nav__link{% if cur == 'dashboard' %} is-active{% endif %}">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      Dashboard
+      {% if 'dashboard' in read_only_features %}<span class="nav__ro" title="View only">view</span>{% endif %}
+      {% if cur == 'dashboard' %}<span class="nav__pulse"></span>{% endif %}
+    </a></li>
+    {% endif %}
+    {% if 'salesman' in features %}
+    <li><a href="{% url 'pharmacy:add_salesman' %}" class="nav__link{% if cur == 'add_salesman' %} is-active{% endif %}">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+      Add Salesman
+      {% if 'salesman' in read_only_features %}<span class="nav__ro" title="View only">view</span>{% endif %}
+      {% if cur == 'add_salesman' %}<span class="nav__pulse"></span>{% endif %}
+    </a></li>
+    {% endif %}
+    {% if 'company' in features %}
+    <li><a href="{% url 'pharmacy:add_edit_company' %}" class="nav__link{% if cur == 'add_edit_company' or cur == 'edit_company_save' %} is-active{% endif %}">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg>
+      Add/Edit Company
+      {% if 'company' in read_only_features %}<span class="nav__ro" title="View only">view</span>{% endif %}
+      {% if cur == 'add_edit_company' or cur == 'edit_company_save' %}<span class="nav__pulse"></span>{% endif %}
+    </a></li>
+    {% endif %}
+    {% if 'medicine_type' in features %}
+    <li><a href="{% url 'pharmacy:medicine_types' %}" class="nav__link{% if cur == 'medicine_types' %} is-active{% endif %}">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 20.5 3.5 13.5a4.95 4.95 0 1 1 7-7l7 7a4.95 4.95 0 1 1-7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+      Medicine Type
+      {% if 'medicine_type' in read_only_features %}<span class="nav__ro" title="View only">view</span>{% endif %}
+      {% if cur == 'medicine_types' %}<span class="nav__pulse"></span>{% endif %}
+    </a></li>
+    {% endif %}
+    {% if 'pro_customer' in features %}
+    <li><a href="{% url 'pharmacy:pro_customer' %}" class="nav__link{% if cur == 'pro_customer' %} is-active{% endif %}">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/></svg>
+      Pro Customers
+      {% if 'pro_customer' in read_only_features %}<span class="nav__ro" title="View only">view</span>{% endif %}
+      {% if cur == 'pro_customer' %}<span class="nav__pulse"></span>{% endif %}
+    </a></li>
+    {% endif %}
+    {% if 'pro_customer_report' in features %}
+    <li><a href="{% url 'pharmacy:pro_customer_report' %}" class="nav__link{% if cur == 'pro_customer_report' %} is-active{% endif %}">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10M10 19V4M16 19v-7M22 19H2"/></svg>
+      Customer Report
+      {% if 'pro_customer_report' in read_only_features %}<span class="nav__ro" title="View only">view</span>{% endif %}
+      {% if cur == 'pro_customer_report' %}<span class="nav__pulse"></span>{% endif %}
+    </a></li>
+    {% endif %}
+    {% if 'edit_medicine' in features %}
+    <li><a href="{% url 'pharmacy:edit_medicine' %}" class="nav__link{% if cur == 'edit_medicine' or cur == 'edit_medicine_save' %} is-active{% endif %}">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h2l2.6 12.3a2 2 0 0 0 2 1.7h8.8a2 2 0 0 0 2-1.6L21 8H6"/></svg>
+      Edit Medicines
+      {% if 'edit_medicine' in read_only_features %}<span class="nav__ro" title="View only">view</span>{% endif %}
+      {% if cur == 'edit_medicine' or cur == 'edit_medicine_save' %}<span class="nav__pulse"></span>{% endif %}
+    </a></li>
+    {% endif %}
+    {% if 'edit_invoice_medicine' in features %}
+    <li><a href="{% url 'pharmacy:edit_invoice_medicine' %}" class="nav__link{% if cur == 'edit_invoice_medicine' %} is-active{% endif %}">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h2l2.6 12.3a2 2 0 0 0 2 1.7h8.8a2 2 0 0 0 2-1.6L21 8H6"/></svg>
+      Edit Invoice Medicine
+      {% if 'edit_invoice_medicine' in read_only_features %}<span class="nav__ro" title="View only">view</span>{% endif %}
+      {% if cur == 'edit_invoice_medicine' %}<span class="nav__pulse"></span>{% endif %}
+    </a></li>
+    {% endif %}
+    {% if 'sales_report' in features %}
+    <li><a href="{% url 'pharmacy:sales_report' %}" class="nav__link{% if cur == 'sales_report' %} is-active{% endif %}">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10M10 19V4M16 19v-7M22 19H2"/></svg>
+      Sales Report
+      {% if 'sales_report' in read_only_features %}<span class="nav__ro" title="View only">view</span>{% endif %}
+      {% if cur == 'sales_report' %}<span class="nav__pulse"></span>{% endif %}
+    </a></li>
+    {% endif %}
+    {% if 'sales_history' in features %}
+    <li><a href="{% url 'pharmacy:sales_history' %}" class="nav__link{% if cur == 'sales_history' %} is-active{% endif %}">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Sales History
+      {% if 'sales_history' in read_only_features %}<span class="nav__ro" title="View only">view</span>{% endif %}
+      {% if cur == 'sales_history' %}<span class="nav__pulse"></span>{% endif %}
+    </a></li>
+    {% endif %}
+    {% if request.user.is_superuser %}
+    <li><a href="{% url 'pharmacy:role_access' %}" class="nav__link{% if cur == 'role_access' %} is-active{% endif %}">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/><path d="m9 12 2 2 4-4"/></svg>
+      Role Access
+      {% if cur == 'role_access' %}<span class="nav__pulse"></span>{% endif %}
+    </a></li>
+    <li class="nav__group">Sales</li>
+    {% endif %}
+
+    {% if 'sale_medicines' in features %}
+    <li><a href="{% url 'pharmacy:sale_medicines' %}" class="nav__link{% if cur == 'sale_medicines' or cur == 'sale_medicines_new' or cur == 'sale_invoice_detail' %} is-active{% endif %}">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h2l2.6 12.3a2 2 0 0 0 2 1.7h8.8a2 2 0 0 0 2-1.6L21 8H6"/></svg>
+      Sale Medicines
+      {% if 'sale_medicines' in read_only_features %}<span class="nav__ro" title="View only">view</span>{% endif %}
+      {% if cur == 'sale_medicines' or cur == 'sale_medicines_new' or cur == 'sale_invoice_detail' %}<span class="nav__pulse"></span>{% endif %}
+    </a></li>
+    {% endif %}
+    {% if 'wholesale' in features %}
+    <li><a href="{% url 'pharmacy:wholesale' %}" class="nav__link{% if cur == 'wholesale' or cur == 'wholesale_new' or cur == 'wholesale_invoice_detail' %} is-active{% endif %}">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18v4H3zM3 10h18v4H3zM3 17h18v4H3z"/></svg>
+      Wholesale
+      {% if 'wholesale' in read_only_features %}<span class="nav__ro" title="View only">view</span>{% endif %}
+      {% if cur == 'wholesale' or cur == 'wholesale_new' or cur == 'wholesale_invoice_detail' %}<span class="nav__pulse"></span>{% endif %}
+    </a></li>
+    {% endif %}
+    {% if 'pro_customer_sale' in features %}
+    <li><a href="{% url 'pharmacy:pro_customer_sale' %}" class="nav__link{% if cur == 'pro_customer_sale' or cur == 'pro_customer_sale_new' or cur == 'pro_sale_invoice_detail' %} is-active{% endif %}">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/></svg>
+      Pro Customer Sale
+      {% if 'pro_customer_sale' in read_only_features %}<span class="nav__ro" title="View only">view</span>{% endif %}
+      {% if cur == 'pro_customer_sale' or cur == 'pro_customer_sale_new' or cur == 'pro_sale_invoice_detail' %}<span class="nav__pulse"></span>{% endif %}
+    </a></li>
+    {% endif %}
+    {% if 'update_medicine' in features %}
+    <li><a href="{% url 'pharmacy:update_medicine' %}" class="nav__link{% if cur == 'update_medicine' or cur == 'buy_medicine_new' or cur == 'purchase_invoice_detail' %} is-active{% endif %}">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v8M8 12h8"/><path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"/></svg>
+      Buy Medicine
+      {% if 'update_medicine' in read_only_features %}<span class="nav__ro" title="View only">view</span>{% endif %}
+      {% if cur == 'update_medicine' or cur == 'buy_medicine_new' or cur == 'purchase_invoice_detail' %}<span class="nav__pulse"></span>{% endif %}
+    </a></li>
+    {% endif %}
+    {% if 'medicine_list' in features %}
+    <li><a href="{% url 'pharmacy:medicine_list' %}" class="nav__link{% if cur == 'medicine_list' %} is-active{% endif %}">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2"/></svg>
+      Medicine List
+      {% if 'medicine_list' in read_only_features %}<span class="nav__ro" title="View only">view</span>{% endif %}
+      {% if cur == 'medicine_list' %}<span class="nav__pulse"></span>{% endif %}
+    </a></li>
+    {% endif %}
+    {% if 'short_medicine' in features or 'set_short_quantity' in features or 'short_order' in features %}
+    <li><a href="{% url 'pharmacy:short_medicine' %}" class="nav__link{% if cur == 'short_medicine' %} is-active{% endif %}">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.86 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.86a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg>
+      Short Medicine
+      {% if cur == 'short_medicine' %}<span class="nav__pulse"></span>{% endif %}
+    </a></li>
+    {% endif %}
+    {% if 'short_order' in features %}
+    <li><a href="{% url 'pharmacy:short_order_list' %}" class="nav__link{% if cur == 'short_order_list' or cur == 'short_order_detail' %} is-active{% endif %}">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+      Orders
+      {% if 'short_order' in read_only_features %}<span class="nav__ro" title="View only">view</span>{% endif %}
+      {% if cur == 'short_order_list' or cur == 'short_order_detail' %}<span class="nav__pulse"></span>{% endif %}
+    </a></li>
+    {% endif %}
+  </ul>
+  {% endwith %}
+
+  <div class="sidebar__spacer"></div>
+
+  <a href="{% url 'pharmacy:logout' %}" class="nav__logout">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+    Logout
+  </a>
+</aside>

@@ -1,0 +1,156 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orders · Peoples Pharma</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'Style/medicine_list.css' %}">
+  <style>
+    .short-kpis{display:flex; gap:14px; margin-bottom:18px; flex-wrap:wrap;}
+    .short-kpi{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg);
+               box-shadow:var(--shadow-card); padding:16px 20px; min-width:180px;}
+    .short-kpi span{display:block; font-size:11.5px; font-weight:700; color:var(--ink-faint);
+                    text-transform:uppercase; letter-spacing:.04em;}
+    .short-kpi strong{font-size:24px; color:var(--ink);}
+    .short-kpi.accent strong{color:var(--accent-dark);}
+    .short-kpi.amber strong{color:#B9771A;}
+
+    .short-filter{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:18px;
+                  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg);
+                  padding:14px 18px; box-shadow:var(--shadow-card);}
+    .short-filter label{font-size:11.5px; font-weight:700; color:var(--ink-faint); text-transform:uppercase;}
+    .short-filter .filter-total{color:var(--accent-dark); font-size:15px;}
+    .short-filter .sep{color:var(--ink-faint); margin:0 6px;}
+    .short-filter select, .short-filter input{border:1px solid var(--border); border-radius:var(--radius-sm);
+                  padding:9px 11px; font-size:13.5px; background:#FBFCFC; color:var(--ink);}
+    .short-filter .count{margin-left:auto; font-size:13px; color:var(--ink-soft); font-weight:600;}
+
+    .order-no{font-weight:700; color:var(--ink); font-family:ui-monospace, Consolas, monospace; font-size:13px;}
+    .pill--pending{background:#FDF1DC; color:#B9771A;}
+    .pill--done{background:var(--accent-soft); color:var(--accent-dark);}
+    .actions{display:flex; gap:8px; justify-content:flex-end;}
+    .btn-small{background:var(--accent); color:#fff; border:none; border-radius:var(--radius-sm);
+               padding:7px 12px; font-size:12.5px; font-weight:700; cursor:pointer; text-decoration:none;}
+    .btn-small:hover{background:var(--accent-dark);}
+    .btn-ghost{border:1px solid var(--accent); color:var(--accent-dark); border-radius:var(--radius-sm);
+               padding:6px 12px; font-size:12.5px; font-weight:700; text-decoration:none;}
+    .btn-ghost:hover{background:var(--accent-soft);}
+    .link-btn{font-size:13px; color:var(--accent); font-weight:700;}
+
+    .flash{padding:11px 16px; border-radius:var(--radius-sm); margin-bottom:14px; font-size:13.5px; font-weight:600;}
+    .flash.success{background:var(--accent-soft); color:var(--accent-dark);}
+    .flash.error{background:#FBEAE9; color:var(--data-coral);}
+  </style>
+</head>
+<body>
+<div class="app">
+
+  {% include 'pharmacy/sidebar.html' %}
+
+  <main class="main">
+
+    <div class="topbar">
+      <div>
+        <h2>Orders</h2>
+        <p>Orders created from Short Medicine. An order is marked done once all its medicines are restocked above the short quantity.</p>
+      </div>
+      <a href="{% url 'pharmacy:short_medicine' %}" class="link-btn">← Back to Short Medicine</a>
+    </div>
+
+    {% for message in messages %}
+      <div class="flash {% if message.tags == 'error' %}error{% else %}success{% endif %}">{{ message }}</div>
+    {% endfor %}
+
+    <section class="short-kpis">
+      <div class="short-kpi"><span>Orders</span><strong>{{ orders|length }}</strong></div>
+      <div class="short-kpi amber"><span>Pending</span><strong>{{ pending_count }}</strong></div>
+      <div class="short-kpi accent"><span>Total buy price</span><strong>৳{{ total|floatformat:2 }}</strong></div>
+    </section>
+
+    <form method="get" action="{% url 'pharmacy:short_order_list' %}" class="short-filter">
+      <label for="date">Date</label>
+      <input type="date" id="date" name="date" value="{{ order_date }}" onchange="this.form.submit()">
+      {% if order_date %}
+        <a href="?date=&company={{ selected_company|urlencode }}&status={{ status }}" class="link-btn">All dates</a>
+      {% endif %}
+
+      <label for="company">Company</label>
+      <select id="company" name="company" onchange="this.form.submit()">
+        <option value="">All Companies</option>
+        {% for c in companies %}
+          <option value="{{ c }}" {% if c == selected_company %}selected{% endif %}>{{ c|default:"No company" }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="status">Status</label>
+      <select id="status" name="status" onchange="this.form.submit()">
+        <option value="" {% if not status %}selected{% endif %}>All</option>
+        <option value="pending" {% if status == 'pending' %}selected{% endif %}>Pending</option>
+        <option value="done" {% if status == 'done' %}selected{% endif %}>Order done</option>
+      </select>
+
+      {% if selected_company or status or not is_today %}
+        <a href="{% url 'pharmacy:short_order_list' %}" class="link-btn">Clear filters</a>
+      {% endif %}
+      <span class="count">
+        Total buy price: <strong class="filter-total">৳{{ total|floatformat:2 }}</strong>
+        <span class="sep">·</span>
+        {{ orders|length }} order{{ orders|length|pluralize }}
+      </span>
+    </form>
+
+    <section class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>Order No</th>
+            <th>Company</th>
+            <th>Date &amp; Time</th>
+            <th class="num">Items</th>
+            <th class="num">Total Buy Price</th>
+            <th>Status</th>
+            <th class="num">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in orders %}
+          <tr>
+            <td class="order-no">{{ order.order_no }}</td>
+            <td style="font-weight:600;">{{ order.company|default:"No company" }}</td>
+            <td>{{ order.created_at|date:"d M Y, h:i A" }}</td>
+            <td class="num">{{ order.items.all|length }}</td>
+            <td class="num" style="font-weight:700;">৳{{ order.total|floatformat:2 }}</td>
+            <td>
+              {% if order.status == 'done' %}
+                <span class="pill pill--done">Order done</span>
+              {% else %}
+                <span class="pill pill--pending">Pending</span>
+              {% endif %}
+            </td>
+            <td class="num">
+              <div class="actions">
+                <a href="{% url 'pharmacy:short_order_detail' order.pk %}" class="btn-ghost">View</a>
+                <a href="{% url 'pharmacy:short_order_receipt' order.pk %}" class="btn-small">🖨 Print</a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr class="row-empty"><td colspan="7">
+            {% if selected_company or status or order_date %}
+              No orders match these filters.
+            {% else %}
+              No orders yet. Go to Short Medicine, tick medicines, enter order quantities and click Create Order.
+            {% endif %}
+          </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+  </main>
+</div>
+</body>
+</html>

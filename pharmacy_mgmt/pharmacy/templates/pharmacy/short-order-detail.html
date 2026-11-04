@@ -1,0 +1,160 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order {{ order.order_no }} · Peoples Pharma</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'Style/medicine_list.css' %}">
+  <style>
+    .order-meta{display:flex; gap:28px; flex-wrap:wrap; padding:16px 18px; border-bottom:1px solid var(--border);}
+    .order-meta div span{display:block; font-size:11px; font-weight:700; color:var(--ink-faint);
+                         text-transform:uppercase; letter-spacing:.04em; margin-bottom:3px;}
+    .order-meta div strong{font-size:14.5px; color:var(--ink);}
+    .order-meta .total strong{color:var(--accent-dark); font-size:17px;}
+    .order-no{font-family:ui-monospace, Consolas, monospace;}
+
+    .pill--pending{background:#FDF1DC; color:#B9771A;}
+    .pill--done{background:var(--accent-soft); color:var(--accent-dark);}
+    .stock-ok{color:var(--accent-dark);}
+    .stock-short{color:#B9771A;}
+    .stock-out{color:var(--data-coral);}
+
+    .toolbar{display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px;}
+    .btn-small{background:var(--accent); color:#fff; border:none; border-radius:var(--radius-sm);
+               padding:8px 14px; font-size:12.5px; font-weight:700; cursor:pointer; text-decoration:none;}
+    .btn-small:hover{background:var(--accent-dark);}
+    .btn-ghost{background:none; border:1px solid var(--accent); color:var(--accent-dark); border-radius:var(--radius-sm);
+               padding:7px 14px; font-size:12.5px; font-weight:700; cursor:pointer;}
+    .btn-ghost:hover{background:var(--accent-soft);}
+    .btn-danger{background:none; border:1px solid #F1C4C0; color:var(--data-coral); border-radius:var(--radius-sm);
+                padding:7px 14px; font-size:12.5px; font-weight:700; cursor:pointer;}
+    .btn-danger:hover{background:#FBEAE9;}
+    .link-btn{font-size:13px; color:var(--accent); font-weight:700;}
+    .order-input{width:90px; border:1px solid var(--border); border-radius:var(--radius-sm);
+                 padding:7px 9px; font-size:13.5px; text-align:right; background:#FBFCFC;}
+    .save-row{display:flex; justify-content:flex-end; padding:12px 18px; border-top:1px solid var(--border);}
+
+    .flash{padding:11px 16px; border-radius:var(--radius-sm); margin-bottom:14px; font-size:13.5px; font-weight:600;}
+    .flash.success{background:var(--accent-soft); color:var(--accent-dark);}
+    .flash.error{background:#FBEAE9; color:var(--data-coral);}
+
+  </style>
+</head>
+<body>
+<div class="app">
+
+  {% include 'pharmacy/sidebar.html' %}
+
+  <main class="main">
+
+    <div class="topbar">
+      <div>
+        <h2>Order <span class="order-no">{{ order.order_no }}</span></h2>
+        <p>Medicines ordered from Short Medicine. In Stock shows the current stock.</p>
+      </div>
+      <a href="{% url 'pharmacy:short_order_list' %}" class="link-btn">← Back to Orders</a>
+    </div>
+
+    {% for message in messages %}
+      <div class="flash {% if message.tags == 'error' %}error{% else %}success{% endif %}">{{ message }}</div>
+    {% endfor %}
+
+    <div class="toolbar">
+      <a href="{% url 'pharmacy:short_order_receipt' order.pk %}?from=detail" class="btn-small">🖨 Print</a>
+      {% if can_edit %}
+      <form method="post">
+        {% csrf_token %}
+        {% if order.status == 'pending' %}
+          <button type="submit" name="action" value="done" class="btn-ghost">✓ Mark as order done</button>
+        {% else %}
+          <button type="submit" name="action" value="pending" class="btn-ghost">Set back to pending</button>
+        {% endif %}
+      </form>
+      <form method="post" onsubmit="return confirm('Delete order {{ order.order_no }}? This cannot be undone.')">
+        {% csrf_token %}
+        <button type="submit" name="action" value="delete" class="btn-danger">Delete order</button>
+      </form>
+      {% endif %}
+    </div>
+
+    <section class="table-card">
+      <div class="order-meta">
+        <div><span>Order No</span><strong class="order-no">{{ order.order_no }}</strong></div>
+        <div><span>Company</span><strong>{{ order.company|default:"No company" }}</strong></div>
+        <div><span>Date &amp; Time</span><strong>{{ order.created_at|date:"d M Y, h:i A" }}</strong></div>
+        <div><span>Status</span>
+          {% if order.status == 'done' %}
+            <span class="pill pill--done">Order done{% if order.completed_at %} · {{ order.completed_at|date:"d M Y, h:i A" }}{% endif %}</span>
+          {% else %}
+            <span class="pill pill--pending">Pending</span>
+          {% endif %}
+        </div>
+        <div class="total"><span>Total Buy Price</span><strong>৳{{ order.total|floatformat:2 }}</strong></div>
+      </div>
+
+      <form method="post" id="itemsForm">
+        {% csrf_token %}
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Product Name</th>
+              <th>Product Type</th>
+              <th class="num">In Stock</th>
+              <th class="num">Order Qty</th>
+              <th class="num">Buy Price</th>
+              <th class="num">Total</th>
+              {% if order.status == 'pending' and can_edit %}<th></th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in items %}
+            <tr>
+              <td style="color:var(--ink-faint); font-size:12px;">{{ forloop.counter }}</td>
+              <td style="font-weight:600;">{{ item.medicine_name }}</td>
+              <td><span class="pill">{{ item.product_type }}</span></td>
+              <td class="num" style="font-weight:700;">
+                {% if item.medicine %}
+                  <span class="{% if item.medicine.quantity == 0 %}stock-out{% elif item.medicine.quantity <= short_qty %}stock-short{% else %}stock-ok{% endif %}">{{ item.medicine.quantity }}</span>
+                {% else %}
+                  <span style="color:var(--ink-faint); font-weight:400;">deleted</span>
+                {% endif %}
+              </td>
+              <td class="num" style="font-weight:700;">
+                {% if order.status == 'pending' and can_edit %}
+                  <input type="number" min="1" name="qty_{{ item.pk }}" value="{{ item.quantity }}" class="order-input" required>
+                {% else %}
+                  {{ item.quantity }}
+                {% endif %}
+              </td>
+              <td class="num">৳{{ item.buy_price }}</td>
+              <td class="num" style="font-weight:600;">৳{{ item.line_total|floatformat:2 }}</td>
+              {% if order.status == 'pending' and can_edit %}
+              <td class="num">
+                <button type="submit" name="action" value="remove" class="row-delete" title="Remove from order"
+                        onclick="document.getElementById('removeId').value='{{ item.pk }}'; return confirm('Remove {{ item.medicine_name|escapejs }} from the order?')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg>
+                </button>
+              </td>
+              {% endif %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% if order.status == 'pending' and can_edit %}
+          <input type="hidden" name="item_id" id="removeId">
+          <div class="save-row">
+            <button type="submit" name="action" value="save" class="btn-small">Save quantities</button>
+          </div>
+        {% endif %}
+      </form>
+    </section>
+
+  </main>
+</div>
+
+</body>
+</html>

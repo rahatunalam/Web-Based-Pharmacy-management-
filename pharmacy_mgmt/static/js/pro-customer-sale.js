@@ -5,7 +5,8 @@ const selectedBadge    = document.getElementById('selectedCustomerBadge');
 const selectedText     = document.getElementById('selectedCustomerText');
 const clearBtn         = document.getElementById('clearCustomer');
 
-initMedicineSearch((medicine) => {
+// Keep the autocomplete instance so the selected medicine's type goes to the price lookup
+const medicineSearch = initMedicineSearch((medicine) => {
     document.getElementById('saleQuantity').focus();
 });
 
@@ -51,8 +52,9 @@ customerSearch.addEventListener('input', () => {
                 customerSearch.style.display = 'none';
                 closeCustomerDropdown();
 
-                // Inject customer_id hidden input into dbForm
+                // Inject customer_id hidden input into dbForm; the summary shows the name read-only
                 setHidden('customer_id', c.id);
+                document.getElementById('customerName').value = c.name;
             });
 
             customerDropdown.appendChild(item);
@@ -72,6 +74,7 @@ clearBtn.addEventListener('click', () => {
     // Remove the customer_id hidden input
     const existing = document.getElementById('hidden_customer_id');
     if (existing) existing.remove();
+    document.getElementById('customerName').value = '';
 });
 
 function closeCustomerDropdown() {
@@ -111,24 +114,23 @@ function setHidden(name, value) {
     input.value = value;
 }
 
+// Summary card: overall discount as % of the total or a ৳ amount (Django recalculates on save)
 function updateSummary() {
-    const discountPercent   = parseFloat(discountInput.value) || 0;
-    const discount   = runningSubtotal*(discountPercent/100);
-    const finalPrice = Math.max(0, runningSubtotal - discount);
+    const isPercent = document.querySelector('[name=overall_discount_type]:checked').value === 'percent';
+    discountInput.max = isPercent ? 100 : '';
+    let value = Math.max(parseFloat(discountInput.value) || 0, 0);
+    if (isPercent) value = Math.min(value, 100);
+    const discount   = Math.min(isPercent ? runningSubtotal * value / 100 : value, runningSubtotal);
+    const finalPrice = runningSubtotal - discount;
 
     document.getElementById('displaySubtotal').textContent = currency(runningSubtotal);
-    document.getElementById('displayDiscount').textContent = currency(discount);
+    document.getElementById('displayDiscount').textContent = '- ' + currency(discount);
     document.getElementById('displayFinal').textContent    = currency(finalPrice);
-
-    setHidden('subtotal',    runningSubtotal);
-    setHidden('discount',    discount);
-    setHidden('final_price', finalPrice);
 }
 
 function updateTotalCount() {
-    setHidden('total_count',
-        tableBody.querySelectorAll('tr[data-index]').length
-    );
+    // Django loops over row numbers 0..total_count-1 and skips the ones that were deleted
+    setHidden('total_count', rowCount);
 }
 
 function attachDeleteHandler(button, index, itemTotal) {
@@ -148,6 +150,7 @@ function attachDeleteHandler(button, index, itemTotal) {
 }
 
 discountInput.addEventListener('input', updateSummary);
+document.querySelectorAll('[name=overall_discount_type]').forEach(r => r.addEventListener('change', updateSummary));
 
 // Validate customer is selected before submitting
 document.getElementById('dbForm').addEventListener('submit', e => {
@@ -171,8 +174,9 @@ form.addEventListener('submit', async e => {
 
     if (!name || !quantity) return;
 
+    const selectedType = medicineSearch ? medicineSearch.getSelectedType() : '';
     const res  = await fetch(
-        `/get-pro-customer-price/?name=${encodeURIComponent(name)}`
+        `/get-pro-customer-price/?name=${encodeURIComponent(name)}&type=${encodeURIComponent(selectedType)}`
     );
     const data = await res.json();
 
@@ -198,8 +202,8 @@ form.addEventListener('submit', async e => {
     const row = document.createElement('tr');
     row.dataset.index = index;
     row.innerHTML = `
-        <td style="font-weight:600;">${name}</td>
-        <td><span class="pill">${data.product_type}</span></td>
+        <td style="font-weight:600;"></td>
+        <td><span class="pill"></span></td>
         <td class="num">${quantity}</td>
         <td class="num">${currency(price)}</td>
         <td class="num">${currency(itemTotal)}</td>
@@ -214,10 +218,13 @@ form.addEventListener('submit', async e => {
             </button>
         </td>
     `;
+    row.cells[0].textContent = name;
+    row.querySelector('.pill').textContent = data.product_type;
     tableBody.appendChild(row);
     attachDeleteHandler(row.querySelector('.row-delete'), index, itemTotal);
 
-    const fields = { name, type: data.product_type, quantity, price, total: itemTotal };
+    // The view uses the medicine's own sale price
+    const fields = { name, type: data.product_type, quantity };
     for (const [key, val] of Object.entries(fields)) {
         const input = document.createElement('input');
         input.type        = 'hidden';
@@ -231,6 +238,7 @@ form.addEventListener('submit', async e => {
     rowCount++;
     updateTotalCount();
     updateSummary();
+    if (medicineSearch) medicineSearch.reset();
     form.reset();
     document.getElementById('productName').focus();
 });

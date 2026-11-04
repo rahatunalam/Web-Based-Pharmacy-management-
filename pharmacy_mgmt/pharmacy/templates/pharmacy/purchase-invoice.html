@@ -1,0 +1,207 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Invoice {{ invoice.invoice_number }} · Peoples Pharma</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'Style/medicine_list.css' %}">
+  <style>
+    .inv-meta{display:flex; gap:28px; flex-wrap:wrap; padding:16px 18px; border-bottom:1px solid var(--border);}
+    .inv-meta div span{display:block; font-size:11px; font-weight:700; color:var(--ink-faint);
+                       text-transform:uppercase; letter-spacing:.04em; margin-bottom:3px;}
+    .inv-meta div strong{font-size:14.5px; color:var(--ink);}
+    .inv-no{font-family:ui-monospace, Consolas, monospace;}
+    .pill--pending{background:#FDF1DC; color:#B9771A;}
+    .pill--paid{background:var(--accent-soft); color:var(--accent-dark);}
+    .view-note{font-size:12.5px; color:var(--ink-faint); margin-left:auto;}
+
+    .cell-input{width:90px; border:1px solid var(--border); border-radius:var(--radius-sm);
+                padding:7px 9px; font-size:13.5px; text-align:right; background:#FBFCFC;}
+    .inv-input{border:1px solid var(--border); border-radius:var(--radius-sm); padding:6px 9px; font-size:14px;
+               font-family:ui-monospace, Consolas, monospace; width:190px;}
+    .btn-small{background:var(--accent); color:#fff; border:none; border-radius:var(--radius-sm);
+               padding:8px 14px; font-size:12.5px; font-weight:700; cursor:pointer; text-decoration:none;}
+    .btn-small:hover{background:var(--accent-dark);}
+    .link-btn{font-size:13px; color:var(--accent); font-weight:700;}
+    .save-row{display:flex; justify-content:flex-end; padding:12px 18px; border-top:1px solid var(--border);}
+
+    .buy-summary{display:flex; justify-content:flex-end; margin-top:16px;}
+    .summary-card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg);
+                  box-shadow:var(--shadow-card); padding:6px 22px; min-width:360px;}
+    .summary-line{display:flex; justify-content:space-between; align-items:center; padding:11px 0; font-size:13.5px;
+                  color:var(--ink-soft); border-bottom:1px solid var(--border); gap:12px;}
+    .summary-line:last-child{border-bottom:none;}
+    .summary-line strong{color:var(--ink);}
+    .summary-line.total{color:var(--accent-dark); font-weight:700; font-size:15px;}
+    .summary-line.total strong{color:var(--accent-dark); font-size:16px;}
+    .summary-line select{border:1px solid var(--border); border-radius:var(--radius-sm); padding:6px 10px;
+                         font-size:13px; background:#FBFCFC; font-weight:600;}
+    .status-form{display:flex; gap:8px; align-items:center;}
+    .overall-form{display:flex; justify-content:space-between; align-items:center; gap:12px; width:100%; flex-wrap:wrap;}
+    .overall-label{display:flex; align-items:center; gap:10px;}
+    .discount-type{display:inline-flex; gap:10px; font-size:12.5px; font-weight:700; color:var(--ink);}
+    .discount-type label{display:inline-flex; align-items:center; gap:4px; cursor:pointer;}
+    .discount-type input{accent-color:var(--accent); margin:0;}
+    .overall-input{display:flex; align-items:center; gap:8px;}
+    .overall-input input{width:80px; border:1px solid var(--border); border-radius:var(--radius-sm); padding:6px 8px;
+                         font-size:13px; text-align:right; background:#FBFCFC;}
+    .overall-input .btn-small{padding:6px 10px;}
+
+    .flash{padding:11px 16px; border-radius:var(--radius-sm); margin-bottom:14px; font-size:13.5px; font-weight:600;}
+    .flash.success{background:var(--accent-soft); color:var(--accent-dark);}
+    .flash.error{background:#FBEAE9; color:var(--data-coral);}
+    @media (max-width:860px){ .summary-card{min-width:0; width:100%;} }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  {% include 'pharmacy/sidebar.html' %}
+
+  <main class="main">
+
+    <div class="topbar">
+      <div>
+        <h2>Invoice <span class="inv-no">{{ invoice.invoice_number }}</span></h2>
+        <p>{% if can_edit %}You can edit quantities, buy and sale prices, and discounts. Stock is adjusted to match.{% else %}View only. Ask the admin for write access to Edit Invoice Medicine to make changes.{% endif %}</p>
+      </div>
+      <a href="{{ back_url }}" class="link-btn">← Back to invoices</a>
+    </div>
+
+    {% for message in messages %}
+      <div class="flash {% if message.tags == 'error' %}error{% else %}success{% endif %}">{{ message }}</div>
+    {% endfor %}
+
+    <section class="table-card">
+      <form method="post">
+        {% csrf_token %}
+        <div class="inv-meta">
+          <div><span>Invoice No</span>
+            {% if can_edit %}
+              <input type="text" name="invoice_number" value="{{ invoice.invoice_number }}" class="inv-input" required>
+            {% else %}
+              <strong class="inv-no">{{ invoice.invoice_number }}</strong>
+            {% endif %}
+          </div>
+          <div><span>Date &amp; Time</span><strong>{{ invoice.created_at|date:"d M Y, h:i A" }}</strong></div>
+          <div><span>Company</span><strong>{{ invoice.company.company }}</strong></div>
+          <div><span>Added by</span><strong>{{ invoice.created_by.username|default:"—" }}</strong></div>
+          <div><span>Payment</span>
+            {% if invoice.payment_status == 'paid' %}<span class="pill pill--paid">Paid</span>{% else %}<span class="pill pill--pending">Pending</span>{% endif %}
+          </div>
+          {% if not can_edit %}<span class="view-note">🔒 View only</span>{% endif %}
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Product Name</th>
+              <th>Product Type</th>
+              <th class="num">Quantity</th>
+              <th class="num">Buy Price / Unit</th>
+              <th class="num">Sale Price / Unit</th>
+              <th class="num">Total</th>
+              <th class="num">Discount</th>
+              <th class="num">After Discount</th>
+              {% if can_edit %}<th></th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in purchases %}
+            <tr>
+              <td style="color:var(--ink-faint); font-size:12px;">{{ forloop.counter }}</td>
+              <td style="font-weight:600;">{{ p.medicine.name }}</td>
+              <td><span class="pill">{{ p.medicine.product_type }}</span></td>
+              {% if can_edit %}
+                <td class="num"><input type="number" min="0" name="qty_{{ p.pk }}" value="{{ p.quantity }}" class="cell-input" required></td>
+                <td class="num"><input type="number" min="0" step="0.01" name="price_{{ p.pk }}" value="{{ p.price_per_unit }}" class="cell-input" required></td>
+                <td class="num"><input type="number" min="0" step="0.01" name="sale_{{ p.pk }}" value="{{ p.medicine.price_per_unit }}" class="cell-input" title="Current selling price of this medicine" required></td>
+                <td class="num">৳{{ p.total_cost|floatformat:2 }}</td>
+                <td class="num"><input type="number" min="0" step="0.01" name="discount_{{ p.pk }}" value="{{ p.discount|floatformat:2 }}" class="cell-input"></td>
+              {% else %}
+                <td class="num">{{ p.quantity }}</td>
+                <td class="num">৳{{ p.price_per_unit }}</td>
+                <td class="num">৳{{ p.medicine.price_per_unit }}</td>
+                <td class="num">৳{{ p.total_cost|floatformat:2 }}</td>
+                <td class="num">৳{{ p.discount|floatformat:2 }}</td>
+              {% endif %}
+              <td class="num" style="font-weight:700;">৳{{ p.total_dis_price|floatformat:2 }}</td>
+              {% if can_edit %}
+              <td class="num">
+                <button type="submit" name="action" value="remove" class="row-delete" title="Remove from invoice"
+                        onclick="document.getElementById('removeId').value='{{ p.pk }}'; return confirm('Remove {{ p.medicine.name|escapejs }} from this invoice? Its stock will be reduced by {{ p.quantity }}.')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg>
+                </button>
+              </td>
+              {% endif %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% if can_edit %}
+          <input type="hidden" name="purchase_id" id="removeId">
+          <div class="save-row">
+            <button type="submit" name="action" value="save" class="btn-small">Save changes</button>
+          </div>
+        {% endif %}
+      </form>
+    </section>
+
+    <div class="buy-summary">
+      <div class="summary-card">
+        <div class="summary-line"><span>Total Price</span><strong>৳{{ total|floatformat:2 }}</strong></div>
+        {% if product_discount %}
+        <div class="summary-line"><span>Product-wise Discount</span><strong>- ৳{{ product_discount|floatformat:2 }}</strong></div>
+        {% endif %}
+        <div class="summary-line">
+          {% if can_edit %}
+            <form method="post" class="overall-form">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="discount">
+              <span class="overall-label">
+                Overall Discount
+                <span class="discount-type">
+                  <label><input type="radio" name="overall_discount_type" value="percent" {% if invoice.discount_type == 'percent' %}checked{% endif %}> %</label>
+                  <label><input type="radio" name="overall_discount_type" value="amount" {% if invoice.discount_type == 'amount' %}checked{% endif %}> ৳</label>
+                </span>
+              </span>
+              <span class="overall-input">
+                <input type="number" name="overall_discount" min="0" step="0.01" value="{{ invoice.discount_value }}">
+                <button type="submit" class="btn-small">Apply</button>
+                <strong>- ৳{{ overall_discount|floatformat:2 }}</strong>
+              </span>
+            </form>
+          {% else %}
+            <span>Overall Discount{% if invoice.discount_value %} ({% if invoice.discount_type == 'percent' %}{{ invoice.discount_value|floatformat:"-2" }}%{% else %}৳{{ invoice.discount_value|floatformat:2 }}{% endif %}){% endif %}</span>
+            <strong>- ৳{{ overall_discount|floatformat:2 }}</strong>
+          {% endif %}
+        </div>
+        <div class="summary-line total"><span>Total Price After Discount</span><strong>৳{{ total_after|floatformat:2 }}</strong></div>
+        <div class="summary-line">
+          <span>Payment Status</span>
+          {% if can_edit %}
+            <form method="post" class="status-form">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="status">
+              <select name="payment_status" onchange="this.form.submit()">
+                <option value="pending" {% if invoice.payment_status == 'pending' %}selected{% endif %}>Pending</option>
+                <option value="paid" {% if invoice.payment_status == 'paid' %}selected{% endif %}>Paid</option>
+              </select>
+            </form>
+          {% elif invoice.payment_status == 'paid' %}
+            <span class="pill pill--paid">Paid</span>
+          {% else %}
+            <span class="pill pill--pending">Pending</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+</body>
+</html>

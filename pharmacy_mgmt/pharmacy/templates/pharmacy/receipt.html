@@ -142,7 +142,9 @@
     </svg>
     Print Receipt
   </button>
-  {% if receipt.source == 'history'%}
+  {% if receipt.back_url %}
+    <a href="{{ receipt.back_url }}" class="btn-back">← Back</a>
+  {% elif receipt.source == 'history'%}
     <a href="{% url 'pharmacy:sales_history' %}" class="btn-back">← Back</a>
   {% elif receipt.sale_type == 'Retail Sale' %}
     <a href="{% url 'pharmacy:sale_medicines' %}" class="btn-back">← Back</a>

@@ -1,0 +1,155 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ pages.title }} · Peoples Pharma</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'Style/medicine_list.css' %}">
+  <style>
+    .short-kpis{display:flex; gap:14px; margin-bottom:18px; flex-wrap:wrap;}
+    .short-kpi{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg);
+               box-shadow:var(--shadow-card); padding:16px 20px; min-width:180px;}
+    .short-kpi span{display:block; font-size:11.5px; font-weight:700; color:var(--ink-faint);
+                    text-transform:uppercase; letter-spacing:.04em;}
+    .short-kpi strong{font-size:24px; color:var(--ink);}
+    .short-kpi.accent strong{color:var(--accent-dark);}
+    .short-kpi.coral strong{color:var(--data-coral);}
+
+    .short-filter{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:18px;
+                  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg);
+                  padding:14px 18px; box-shadow:var(--shadow-card);}
+    .short-filter label{font-size:11.5px; font-weight:700; color:var(--ink-faint); text-transform:uppercase;}
+    .short-filter input, .short-filter select{border:1px solid var(--border); border-radius:var(--radius-sm);
+                  padding:9px 11px; font-size:13.5px; background:#FBFCFC; color:var(--ink);}
+    .short-filter .count{margin-left:auto; font-size:13px; color:var(--ink-soft); font-weight:600;}
+
+    .inv-no{font-weight:700; color:var(--ink); font-family:ui-monospace, Consolas, monospace; font-size:13px;}
+    .walk-in{color:var(--ink-faint); font-weight:500;}
+    .pill--retail{background:var(--accent-soft); color:var(--accent-dark);}
+    .pill--wholesale{background:#E8EEFD; color:var(--data-blue);}
+    .pill--pro{background:#FDF1DC; color:#B9771A;}
+    .short-kpi.blue strong{color:var(--data-blue);}
+    .short-kpi.amber strong{color:#B9771A;}
+    .btn-small{background:var(--accent); color:#fff; border:none; border-radius:var(--radius-sm);
+               padding:8px 14px; font-size:12.5px; font-weight:700; cursor:pointer; text-decoration:none;}
+    .btn-small:hover{background:var(--accent-dark);}
+    .btn-ghost{border:1px solid var(--accent); color:var(--accent-dark); border-radius:var(--radius-sm);
+               padding:6px 14px; font-size:12.5px; font-weight:700; text-decoration:none;}
+    .btn-ghost:hover{background:var(--accent-soft);}
+    .link-btn{font-size:13px; color:var(--accent); font-weight:700;}
+  </style>
+</head>
+<body>
+<div class="app">
+
+  {% include 'pharmacy/sidebar.html' %}
+
+  <main class="main">
+
+    <div class="topbar">
+      <div>
+        <h2>{{ pages.title }}</h2>
+        <p>{% if history %}Every sale invoice: retail, wholesale and pro customer.{% else %}Sale invoices.{% if can_sell %} Click {{ pages.button }} to make a new sale.{% endif %}{% endif %}</p>
+      </div>
+      {% if can_sell %}
+        <a href="{% url pages.new %}" class="btn-add">{{ pages.button }}</a>
+      {% endif %}
+    </div>
+
+    <section class="short-kpis">
+      <div class="short-kpi"><span>Invoices</span><strong>{{ invoices|length }}</strong></div>
+      {% if history %}
+        <div class="short-kpi accent"><span>Retail</span><strong>৳{{ totals.retail|floatformat:2 }}</strong></div>
+        <div class="short-kpi blue"><span>Wholesale</span><strong>৳{{ totals.wholesale|floatformat:2 }}</strong></div>
+        <div class="short-kpi amber"><span>Pro Customer</span><strong>৳{{ totals.pro|floatformat:2 }}</strong></div>
+      {% endif %}
+      <div class="short-kpi accent"><span>Total sale price</span><strong>৳{{ grand_total|floatformat:2 }}</strong></div>
+    </section>
+
+    <form method="get" action="{% url pages.list %}" class="short-filter">
+      <label for="search">Invoice</label>
+      <input type="text" id="search" name="search" value="{{ search }}" placeholder="Invoice number...">
+
+      {% if history %}
+        <label for="type">Type</label>
+        <select id="type" name="type" onchange="this.form.submit()">
+          <option value="">All</option>
+          {% for value, label in kind_choices %}
+            <option value="{{ value }}" {% if value == kind_filter %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+
+        <label for="customer">Customer</label>
+        <input type="text" id="customer" name="customer" value="{{ selected_customer }}" placeholder="Customer name...">
+      {% else %}
+        <label for="customer">Customer</label>
+        <select id="customer" name="customer" onchange="this.form.submit()">
+          <option value="">All Customers</option>
+          {% if kind == 'retail' %}
+            <option value="__walkin__" {% if selected_customer == '__walkin__' %}selected{% endif %}>Walk-in</option>
+          {% endif %}
+          {% for value, label in customers %}
+            <option value="{{ value }}" {% if value == selected_customer %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      {% endif %}
+
+      <label for="date">Date</label>
+      <input type="date" id="date" name="date" value="{{ date }}" onchange="this.form.submit()">
+      {% if date %}
+        <a href="?date=&search={{ search|urlencode }}&customer={{ selected_customer|urlencode }}{% if history %}&type={{ kind_filter }}{% endif %}" class="link-btn">All dates</a>
+      {% endif %}
+
+      <button type="submit" class="btn-small">Search</button>
+      {% if search or selected_customer or not is_today or history and kind_filter %}
+        <a href="{% url pages.list %}" class="link-btn">Clear filters</a>
+      {% endif %}
+      <span class="count">{{ invoices|length }} invoice{{ invoices|length|pluralize }}</span>
+    </form>
+
+    <section class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>Sale Invoice No</th>
+            {% if history %}<th>Type</th>{% endif %}
+            <th>Date &amp; Time</th>
+            <th>Customer Name</th>
+            <th class="num">Items</th>
+            <th class="num">Total Sale Price</th>
+            <th class="num">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for invoice in invoices %}
+          <tr>
+            <td class="inv-no">{{ invoice.invoice_no }}</td>
+            {% if history %}<td><span class="pill pill--{{ invoice.kind }}">{{ invoice.kind_label }}</span></td>{% endif %}
+            <td>{{ invoice.created_at|date:"d M Y, h:i A" }}</td>
+            <td style="font-weight:600;">
+              {% if invoice.customer_name %}{{ invoice.customer_name }}{% else %}<span class="walk-in">Walk-in</span>{% endif %}
+            </td>
+            <td class="num">{{ invoice.item_count }}</td>
+            <td class="num" style="font-weight:700;">৳{{ invoice.final_price|floatformat:2 }}</td>
+            <td class="num"><a href="{{ invoice.detail_url }}{% if history %}?from=history{% endif %}" class="btn-ghost">View</a></td>
+          </tr>
+          {% empty %}
+          <tr class="row-empty"><td colspan="{% if history %}7{% else %}6{% endif %}">
+            {% if search or selected_customer or not is_today or history and kind_filter %}
+              No sale invoices match these filters.
+            {% else %}
+              No sales today yet.{% if can_sell %} Click {{ pages.button }} to make a new sale.{% endif %}
+            {% endif %}
+          </td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+  </main>
+</div>
+</body>
+</html>

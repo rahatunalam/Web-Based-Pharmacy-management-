@@ -1,52 +1,48 @@
-{% load static %}
-
-<!-- Summary strip -->
-<div class="summary-strip">
-  <div class="strip-card">
-    <div class="strip-card__label">Total Sales</div>
-    <div class="strip-card__value teal">
-      ৳{% for row in data %}{{ row.sale_amount|add:0 }}{% endfor %}
-    </div>
-  </div>
-</div>
-
+{# Weekly / monthly / yearly sales: one row per period, each kind of sale in its own columns #}
 <div class="report-section">
   <div class="table-card">
     <table>
       <thead>
         <tr>
           <th>{{ period_label }}</th>
-          <th class="num">Sale Qty</th>
-          <th class="num">Sale Revenue</th>
+          <th class="num">Walk-in Qty</th>
+          <th class="num">Walk-in Revenue</th>
           <th class="num">Wholesale Qty</th>
           <th class="num">Wholesale Revenue</th>
-          <th class="num">Purchase Qty</th>
-          <th class="num">Purchase Cost</th>
-          <th class="num">Net</th>
+          <th class="num">Pro Customer Qty</th>
+          <th class="num">Pro Customer Revenue</th>
+          <th class="num">Total Revenue</th>
         </tr>
       </thead>
       <tbody>
-        {% for row in data %}
-        <tr class="{% if row.is_today or row.is_current %}is-current{% endif %}">
-          <td style="font-weight:600;">{{ row.label}}</td>
-          <td class="num">{{ row.sale_qty }}</td>
-          <td class="num" style="color:var(--accent);">
-            ৳{{ row.sale_amount|floatformat:2 }}
+        {% for row in rows %}
+        <tr class="{% if row.is_current %}is-current{% endif %}">
+          <td style="font-weight:600;">
+            {{ row.label }}
+            {% if row.date %}<span style="font-size:11px; color:var(--ink-faint); margin-left:6px;">{{ row.date }}</span>{% endif %}
           </td>
+          <td class="num">{{ row.retail_qty }}</td>
+          <td class="num" style="color:var(--accent);">৳{{ row.retail_amount|floatformat:2 }}</td>
           <td class="num">{{ row.wholesale_qty }}</td>
-          <td class="num" style="color:var(--data-blue);">
-            ৳{{ row.wholesale_amount|floatformat:2 }}
-          </td>
-          <td class="num">{{ row.purchase_qty }}</td>
-          <td class="num" style="color:var(--data-coral);">
-            ৳{{ row.purchase_amount|floatformat:2 }}
-          </td>
-          <td class="num" style="font-weight:700;">
-            ৳{{ row.net|floatformat:2 }}
-          </td>
+          <td class="num" style="color:var(--data-blue);">৳{{ row.wholesale_amount|floatformat:2 }}</td>
+          <td class="num">{{ row.pro_qty }}</td>
+          <td class="num" style="color:#B9771A;">৳{{ row.pro_amount|floatformat:2 }}</td>
+          <td class="num" style="font-weight:700;">৳{{ row.total_amount|floatformat:2 }}</td>
         </tr>
         {% endfor %}
       </tbody>
+      <tfoot>
+        <tr>
+          <td style="font-weight:700;">Total</td>
+          <td class="num" style="font-weight:700;">{{ totals.retail_qty }}</td>
+          <td class="num" style="font-weight:700; color:var(--accent);">৳{{ totals.retail_amount|floatformat:2 }}</td>
+          <td class="num" style="font-weight:700;">{{ totals.wholesale_qty }}</td>
+          <td class="num" style="font-weight:700; color:var(--data-blue);">৳{{ totals.wholesale_amount|floatformat:2 }}</td>
+          <td class="num" style="font-weight:700;">{{ totals.pro_qty }}</td>
+          <td class="num" style="font-weight:700; color:#B9771A;">৳{{ totals.pro_amount|floatformat:2 }}</td>
+          <td class="num" style="font-weight:700;">৳{{ totals.total_amount|floatformat:2 }}</td>
+        </tr>
+      </tfoot>
     </table>
   </div>
 </div>

@@ -1,0 +1,208 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Role Access · Peoples Pharma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;1,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'Style/add_salesman.css' %}">
+<style>
+  .role-name{max-width:360px; margin-bottom:16px;}
+  .perm-groups{display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:16px; margin-bottom:16px;}
+  .perm-group{border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 14px; background:#FBFCFC;}
+  .perm-table{width:100%; border-collapse:collapse;}
+  .perm-table thead th{background:none; border-bottom:1px solid var(--border); padding:4px 6px 8px; font-size:12px;
+                       text-transform:uppercase; letter-spacing:.05em; color:var(--ink-soft); text-align:left;}
+  .perm-table tbody td{padding:5px 6px; font-size:13.5px; color:var(--ink); border-bottom:none;}
+  .perm-table tbody tr:hover{background:none;}
+  .perm-table .perm-col{width:70px; text-align:center;}
+  .perm-table .perm-col label{display:inline-flex; align-items:center; gap:5px; cursor:pointer; color:var(--accent-dark);}
+  .perm-table input{width:16px; height:16px; accent-color:var(--accent); cursor:pointer; vertical-align:middle;}
+  .perm-na{color:var(--ink-faint);}
+  .pill--read{background:#E8EEFD; color:var(--data-blue);}
+  .perm-pills{display:flex; flex-wrap:wrap; gap:4px;}
+  .section-title{font-size:13px; font-weight:700; color:var(--ink-soft); text-transform:uppercase;
+                 letter-spacing:.05em; margin:26px 0 12px;}
+  .row-actions{display:flex; gap:6px; justify-content:flex-end; align-items:center;}
+  .link-btn{font-size:13px; color:var(--accent); font-weight:700;}
+  .btn-small{background:var(--accent); color:#fff; border:none; border-radius:var(--radius-sm);
+             padding:7px 12px; font-size:12.5px; font-weight:700; cursor:pointer;}
+  .assign-form{display:flex; gap:8px; align-items:center;}
+  .assign-form select{border:1px solid var(--border); border-radius:var(--radius-sm); padding:7px 10px; font-size:13px;}
+  .flash{padding:11px 16px; border-radius:var(--radius-sm); margin-bottom:14px; font-size:13.5px; font-weight:600;}
+  .flash.success{background:var(--accent-soft); color:var(--accent-dark);}
+  .flash.error{background:#FBEAE9; color:var(--data-coral);}
+  .edit-row td{background:#FAFCFC;}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  {% include 'pharmacy/sidebar.html' %}
+
+  <main class="main">
+
+    <div class="topbar">
+      <div>
+        <h2>Role Access</h2>
+        <p>Create roles, choose which features each role can use, and assign roles to users. The admin always has every feature.</p>
+      </div>
+    </div>
+
+    {% for message in messages %}
+      <div class="flash {% if message.tags == 'error' %}error{% else %}success{% endif %}">{{ message }}</div>
+    {% endfor %}
+
+    <!-- Create role -->
+    <section class="form-card">
+      <div class="form-card__title">New Role</div>
+      <form method="post" action="{% url 'pharmacy:role_access' %}">
+        {% csrf_token %}
+        <div class="field role-name">
+          <label for="role_name">Role Name</label>
+          <input type="text" id="role_name" name="role_name" placeholder="e.g. Manager, Senior Salesman" required>
+        </div>
+        {% include 'pharmacy/role-permissions.html' %}
+        <button type="submit" class="btn-add">Create Role</button>
+      </form>
+    </section>
+
+    <!-- Existing roles -->
+    <div class="section-title">Roles</div>
+    <section class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>Role</th>
+            <th>Features</th>
+            <th class="num">Users</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for role in roles %}
+          <tr>
+            <td style="font-weight:600;">{{ role.name }}</td>
+            <td>
+              <div class="perm-pills">
+                {% for p in role.permission_items %}<span class="pill{% if p.level == 'read' %} pill--read{% endif %}">{{ p.label }} · {% if p.level == 'write' %}Write{% else %}Read{% endif %}</span>{% empty %}<span style="color:var(--ink-faint);">No features</span>{% endfor %}
+              </div>
+            </td>
+            <td class="num">{{ role.user_count }}</td>
+            <td>
+              <div class="row-actions">
+                <a class="link-btn" href="?edit={{ role.pk }}#role-{{ role.pk }}">Edit</a>
+                <form method="post" action="{% url 'pharmacy:role_delete' role.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="row-delete"
+                    onclick="return confirm('Delete role {{ role.name|escapejs }}? Its users will fall back to default salesman access.')">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% if editing_pk == role.pk %}
+          <tr class="edit-row" id="role-{{ role.pk }}">
+            <td colspan="4">
+              <form method="post" action="{% url 'pharmacy:role_save' role.pk %}">
+                {% csrf_token %}
+                <div class="field role-name">
+                  <label>Role Name</label>
+                  <input type="text" name="role_name" value="{{ role.name }}" required>
+                </div>
+                {% include 'pharmacy/role-permissions.html' %}
+                <div class="row-actions" style="justify-content:flex-start;">
+                  <button type="submit" class="btn-add">Save Changes</button>
+                  <a class="link-btn" href="{% url 'pharmacy:role_access' %}">Cancel</a>
+                </div>
+              </form>
+            </td>
+          </tr>
+          {% endif %}
+        {% empty %}
+          <tr class="row-empty"><td colspan="4">No roles yet. Users without a role get default salesman access.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Assign roles to users -->
+    <div class="section-title">Assign Roles to Users</div>
+    <section class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Username</th>
+            <th>Current Role</th>
+            <th>Change Role</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for u in users %}
+          <tr>
+            <td>{{ u.get_full_name|default:u.username }}</td>
+            <td>{{ u.username }}</td>
+            <td><span class="pill">{{ u.user_role.role.name|default:"Salesman (default)" }}</span></td>
+            <td>
+              <form method="post" action="{% url 'pharmacy:assign_role' u.pk %}" class="assign-form">
+                {% csrf_token %}
+                <select name="role">
+                  <option value="">Default (Salesman)</option>
+                  {% for role in roles %}
+                    <option value="{{ role.pk }}" {% if u.user_role.role_id == role.pk %}selected{% endif %}>{{ role.name }}</option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="btn-small">Save</button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr class="row-empty"><td colspan="4">No users yet. Add users from the Add Salesman page.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  // Read / Write checkboxes: write includes read, so ticking Write ticks Read and unticking Read unticks Write
+  document.querySelectorAll('.perm-table').forEach(table => {
+    const rows = [...table.querySelectorAll('tbody tr')];
+    const box = (row, col) => row.querySelector(col === 'read' ? '.js-read' : '.js-write');
+
+    function syncHeaders() {
+      table.querySelectorAll('.js-col-all').forEach(head => {
+        const boxes = rows.map(r => box(r, head.dataset.col)).filter(Boolean);
+        head.checked = boxes.length > 0 && boxes.every(b => b.checked);
+      });
+    }
+
+    rows.forEach(row => {
+      const read = box(row, 'read'), write = box(row, 'write');
+      if (write) write.addEventListener('change', () => { if (write.checked && read) read.checked = true; syncHeaders(); });
+      if (read) read.addEventListener('change', () => { if (!read.checked && write) write.checked = false; syncHeaders(); });
+    });
+
+    table.querySelectorAll('.js-col-all').forEach(head => {
+      head.addEventListener('change', () => {
+        // Read the header state once: each row's change event re-syncs the headers mid-loop
+        const checked = head.checked;
+        rows.forEach(row => {
+          const b = box(row, head.dataset.col);
+          if (b) { b.checked = checked; b.dispatchEvent(new Event('change')); }
+        });
+        syncHeaders();
+      });
+    });
+    syncHeaders();
+  });
+</script>
+</body>
+</html>

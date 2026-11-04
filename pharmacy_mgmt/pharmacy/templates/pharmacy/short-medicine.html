@@ -1,0 +1,292 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Short Medicine · Peoples Pharma</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'Style/medicine_list.css' %}">
+  <style>
+    .short-kpis{display:flex; gap:14px; margin-bottom:18px; flex-wrap:wrap;}
+    .short-kpi{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg);
+               box-shadow:var(--shadow-card); padding:16px 20px; min-width:180px;}
+    .short-kpi span{display:block; font-size:11.5px; font-weight:700; color:var(--ink-faint);
+                    text-transform:uppercase; letter-spacing:.04em;}
+    .short-kpi strong{font-size:24px; color:var(--ink);}
+    .short-kpi.coral strong{color:var(--data-coral);}
+    .short-kpi.amber strong{color:#B9771A;}
+
+    .short-filter{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:18px;
+                  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg);
+                  padding:14px 18px; box-shadow:var(--shadow-card);}
+    .short-filter label{font-size:11.5px; font-weight:700; color:var(--ink-faint); text-transform:uppercase;}
+    .short-filter input, .short-filter select{border:1px solid var(--border); border-radius:var(--radius-sm);
+                  padding:9px 11px; font-size:13.5px; background:#FBFCFC; color:var(--ink);}
+    .short-filter .count{margin-left:auto; font-size:13px; color:var(--ink-soft); font-weight:600;}
+    .short-filter input.qty-input{width:100px;}
+
+    .qty-line{font-size:14px; color:var(--ink);}
+    .qty-line strong{font-size:16px; color:var(--accent-dark);}
+    .qty-line small{color:var(--ink-faint); margin-left:6px;}
+    .link-btn{background:none; border:none; color:var(--accent); font-size:13px; font-weight:700; cursor:pointer; padding:0 4px;}
+
+    .company-card{margin-bottom:18px;}
+    .company-head{display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:14px 18px;
+                  border-bottom:1px solid var(--border);}
+    .company-head h3{font-size:15px; color:var(--ink); margin:0;}
+
+    .btn-small{background:var(--accent); color:#fff; border:none; border-radius:var(--radius-sm);
+               padding:8px 14px; font-size:12.5px; font-weight:700; cursor:pointer;}
+    .btn-small:hover{background:var(--accent-dark);}
+
+    .pill--out{background:#FBEAE9; color:var(--data-coral);}
+    .pill--short{background:#FDF1DC; color:#B9771A;}
+
+    .flash{padding:11px 16px; border-radius:var(--radius-sm); margin-bottom:14px; font-size:13.5px; font-weight:600;}
+    .flash.success{background:var(--accent-soft); color:var(--accent-dark);}
+    .flash.error{background:#FBEAE9; color:var(--data-coral);}
+
+    .order-actions{margin-left:auto; display:flex; align-items:center; gap:14px;}
+    .order-total{font-size:13.5px; color:var(--ink-soft);}
+    .order-total strong{color:var(--accent-dark); font-size:15px;}
+    .order-input{width:90px; border:1px solid var(--border); border-radius:var(--radius-sm);
+                 padding:7px 9px; font-size:13.5px; text-align:right; background:#FBFCFC;}
+    .order-input:focus{outline:none; border-color:var(--accent-light);}
+    .lock-note{font-size:13px; color:var(--ink-soft); background:#FDF1DC; padding:7px 12px; border-radius:var(--radius-sm);}
+    .lock-note a{color:var(--accent-dark); font-weight:700;}
+    .pill--ordered{background:#E8EEFD; color:var(--data-blue); margin-left:4px;}
+    .qty-line .sep{color:var(--ink-faint); margin:0 8px;}
+    .col-select{width:36px;}
+    .col-select input{width:16px; height:16px; accent-color:var(--accent); cursor:pointer;}
+  </style>
+</head>
+<body>
+<div class="app">
+
+  {% include 'pharmacy/sidebar.html' %}
+
+  <main class="main">
+
+    <div class="topbar">
+      <div>
+        <h2>Short Medicine</h2>
+        <p>Medicines at or below the short quantity, grouped by company</p>
+      </div>
+    </div>
+
+    {% for message in messages %}
+      <div class="flash {% if message.tags == 'error' %}error{% else %}success{% endif %}">{{ message }}</div>
+    {% endfor %}
+
+    <!-- Shop-wide settings: shown as a line once set; admin edits them here. -->
+    <section class="short-filter">
+      {% if can_set and not setting %}
+        <form method="post" action="{% url 'pharmacy:set_short_quantity' %}" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          {% csrf_token %}
+          <label for="short_qty_new">Set short quantity</label>
+          <input type="number" min="0" id="short_qty_new" name="short_quantity" class="qty-input" placeholder="e.g. 10" required>
+          <label for="lock_new">Order lock (hours)</label>
+          <input type="number" min="0" id="lock_new" name="order_lock_hours" class="qty-input" value="{{ lock_hours }}" required>
+          <button type="submit" class="btn-small">Save</button>
+          <small style="color:var(--ink-faint);">Not set yet, using {{ short_qty }} until you save one.</small>
+        </form>
+      {% else %}
+        <div id="qtyLine" class="qty-line">
+          Short quantity: <strong>{{ short_qty }}</strong>
+          <small>medicines with {{ short_qty }} or fewer in stock appear in this list</small>
+          <span class="sep">·</span>
+          Order lock: <strong>{{ lock_hours }} hr{{ lock_hours|pluralize }}</strong>
+          <small>{% if lock_hours %}a company can be ordered once every {{ lock_hours }} hour{{ lock_hours|pluralize }}{% else %}no lock{% endif %}</small>
+          {% if can_set %}<button type="button" class="link-btn" onclick="toggleQtyEdit(true)">✎ Edit</button>{% endif %}
+        </div>
+        {% if can_set %}
+        <form id="qtyForm" method="post" action="{% url 'pharmacy:set_short_quantity' %}" style="display:none; gap:10px; align-items:center; flex-wrap:wrap;">
+          {% csrf_token %}
+          <label for="short_qty_edit">Short quantity</label>
+          <input type="number" min="0" id="short_qty_edit" name="short_quantity" class="qty-input" value="{{ short_qty }}" required>
+          <label for="lock_edit">Order lock (hours)</label>
+          <input type="number" min="0" id="lock_edit" name="order_lock_hours" class="qty-input" value="{{ lock_hours }}" required>
+          <button type="submit" class="btn-small">Save</button>
+          <button type="button" class="link-btn" onclick="toggleQtyEdit(false)">Cancel</button>
+        </form>
+        {% endif %}
+      {% endif %}
+    </section>
+
+    <section class="short-kpis">
+      <div class="short-kpi amber"><span>Short medicines</span><strong>{{ short_count }}</strong></div>
+      <div class="short-kpi coral"><span>Stock out</span><strong>{{ stockout_count }}</strong></div>
+      <div class="short-kpi"><span>Companies shown</span><strong>{{ company_groups|length }}</strong></div>
+    </section>
+
+    <!-- Filters stay in the URL so the list can be shared / refreshed -->
+    <form method="get" action="{% url 'pharmacy:short_medicine' %}" class="short-filter">
+      <label for="search">Search</label>
+      <input type="text" id="search" name="search" value="{{ search }}" placeholder="Medicine name...">
+
+      <label for="company">Company</label>
+      <select id="company" name="company" onchange="this.form.submit()">
+        <option value="">All Companies</option>
+        {% for c in companies %}
+          <option value="{{ c }}" {% if c == selected_company %}selected{% endif %}>{{ c|default:"No company" }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="status">Show</label>
+      <select id="status" name="status" onchange="this.form.submit()">
+        <option value="" {% if not status %}selected{% endif %}>Short &amp; stock out</option>
+        <option value="stockout" {% if status == 'stockout' %}selected{% endif %}>Stock out only</option>
+      </select>
+
+      <button type="submit" class="btn-small">Search</button>
+      {% if search or selected_company or status %}
+        <a href="{% url 'pharmacy:short_medicine' %}" style="font-size:13px; color:var(--accent); font-weight:600;">Clear filters</a>
+      {% endif %}
+      <span class="count">{{ shown_count }} medicine{{ shown_count|pluralize }}</span>
+    </form>
+
+    {% for group in company_groups %}
+    <section class="table-card company-card">
+      {% if can_order %}
+      <form method="post" action="{% url 'pharmacy:save_short_order' %}" class="order-form">
+        {% csrf_token %}
+        <input type="hidden" name="company" value="{{ group.company }}">
+      {% endif %}
+      <div class="company-head">
+        <h3>{{ group.label }}</h3>
+        <span class="pill">{{ group.medicines|length }} item{{ group.medicines|length|pluralize }}</span>
+        {% if group.stockout_count %}
+          <span class="pill pill--out">{{ group.stockout_count }} stock out</span>
+        {% endif %}
+        <div class="order-actions">
+          {% if group.locked_order %}
+            <span class="lock-note">
+              Ordered <a href="{% url 'pharmacy:short_order_detail' group.locked_order.pk %}">{{ group.locked_order.order_no }}</a>
+              · next order after {{ group.locked_until|date:"d M Y, h:i A" }}
+            </span>
+          {% elif can_order %}
+            <span class="order-total">Total buy price: <strong>৳<span class="js-total">0.00</span></strong></span>
+            <button type="submit" class="btn-small">Create Order</button>
+          {% endif %}
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            {% if can_order %}
+            <th class="col-select"><input type="checkbox" class="js-select-all" title="Select all" {% if group.locked_order %}disabled{% endif %}></th>
+            {% endif %}
+            <th>#</th>
+            <th>Product Name</th>
+            <th>Product Type</th>
+            <th class="num">In Stock</th>
+            <th>Status</th>
+            {% if can_order and not group.locked_order %}
+            <th class="num">Order Qty</th>
+            <th class="num">Buy Price</th>
+            <th class="num">Total</th>
+            {% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for medicine in group.medicines %}
+          <tr class="js-row" data-price="{{ medicine.effective_buy_price }}">
+            {% if can_order %}
+            <td class="col-select">
+              <input type="checkbox" name="selected" value="{{ medicine.pk }}" class="js-select" {% if group.locked_order %}disabled{% endif %}>
+            </td>
+            {% endif %}
+            <td style="color:var(--ink-faint); font-size:12px;">{{ forloop.counter }}</td>
+            <td style="font-weight:600;">{{ medicine.name }}</td>
+            <td><span class="pill">{{ medicine.product_type }}</span></td>
+            <td class="num" style="font-weight:700;">{{ medicine.quantity }}</td>
+            <td>
+              {% if medicine.quantity == 0 %}
+                <span class="pill pill--out">Stock out</span>
+              {% else %}
+                <span class="pill pill--short">Short</span>
+              {% endif %}
+              {% if medicine.pending_item %}
+                <span class="pill pill--ordered" title="Pending order {{ medicine.pending_item.order.order_no }}">Ordered {{ medicine.pending_item.quantity }}</span>
+              {% endif %}
+            </td>
+            {% if can_order and not group.locked_order %}
+            <td class="num">
+              <input type="number" min="0" name="qty_{{ medicine.pk }}" class="order-input js-qty" placeholder="0">
+            </td>
+            <td class="num">৳{{ medicine.effective_buy_price }}</td>
+            <td class="num js-line" style="font-weight:600;">—</td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if can_order %}</form>{% endif %}
+    </section>
+    {% empty %}
+    <section class="table-card">
+      <table><tbody>
+        <tr class="row-empty"><td>
+          {% if search or selected_company or status %}
+            No medicines found matching your filters.
+          {% else %}
+            No short or stock-out medicines. Everything is well stocked.
+          {% endif %}
+        </td></tr>
+      </tbody></table>
+    </section>
+    {% endfor %}
+
+  </main>
+</div>
+
+<script>
+  // Order quantity: live line totals + company total (only ticked rows count)
+  document.querySelectorAll('.order-form').forEach(form => {
+    if (!form.querySelector('.js-qty')) return;  // company is locked: no order inputs
+    const rows = [...form.querySelectorAll('.js-row')];
+    const selectAll = form.querySelector('.js-select-all');
+
+    function recalc() {
+      let total = 0;
+      rows.forEach(row => {
+        const qty = parseInt(row.querySelector('.js-qty').value, 10) || 0;
+        const line = qty * parseFloat(row.dataset.price);
+        row.querySelector('.js-line').textContent = qty ? '৳' + line.toFixed(2) : '—';
+        if (row.querySelector('.js-select').checked) total += line;
+      });
+      form.querySelector('.js-total').textContent = total.toFixed(2);
+      selectAll.checked = rows.length > 0 && rows.every(r => r.querySelector('.js-select').checked);
+    }
+
+    selectAll.addEventListener('change', () => {
+      rows.forEach(r => { r.querySelector('.js-select').checked = selectAll.checked; });
+      recalc();
+    });
+    rows.forEach(row => {
+      row.querySelector('.js-select').addEventListener('change', recalc);
+      row.querySelector('.js-qty').addEventListener('input', e => {
+        if (e.target.value) row.querySelector('.js-select').checked = true;  // typing a qty ticks the row
+        recalc();
+      });
+    });
+    form.addEventListener('submit', e => {
+      if (!rows.some(r => r.querySelector('.js-select').checked)) {
+        e.preventDefault();
+        alert('Select at least one medicine to order.');
+      }
+    });
+    recalc();
+  });
+
+
+  function toggleQtyEdit(editing) {
+    document.getElementById('qtyLine').style.display = editing ? 'none' : '';
+    document.getElementById('qtyForm').style.display = editing ? 'flex' : 'none';
+    if (editing) document.getElementById('short_qty_edit').focus();
+  }
+</script>
+</body>
+</html>

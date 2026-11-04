@@ -1,0 +1,36 @@
+{% load pharmacy_extras %}
+{# Read / Write checkboxes per feature. Used by the New Role and Edit Role forms; `role` is set when editing. #}
+<div class="perm-groups">
+  {% for group in feature_groups %}
+  <div class="perm-group">
+    <table class="perm-table">
+      <thead>
+        <tr>
+          <th>{{ group.name }} features</th>
+          <th class="perm-col"><label title="Select all"><input type="checkbox" class="js-col-all" data-col="read"> Read</label></th>
+          <th class="perm-col"><label title="Select all"><input type="checkbox" class="js-col-all" data-col="write"> Write</label></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in group.features %}
+        {% with level=role.permissions|dictget:f.key %}
+        <tr>
+          <td>{{ f.label }}</td>
+          <td class="perm-col">
+            {% if f.can_read %}
+              <input type="checkbox" name="read" value="{{ f.key }}" class="js-read" {% if level %}checked{% endif %}>
+            {% else %}<span class="perm-na" title="This feature only has write actions">—</span>{% endif %}
+          </td>
+          <td class="perm-col">
+            {% if f.can_write %}
+              <input type="checkbox" name="write" value="{{ f.key }}" class="js-write" {% if level == 'write' %}checked{% endif %}>
+            {% else %}<span class="perm-na" title="Nothing to change on this page">—</span>{% endif %}
+          </td>
+        </tr>
+        {% endwith %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endfor %}
+</div>

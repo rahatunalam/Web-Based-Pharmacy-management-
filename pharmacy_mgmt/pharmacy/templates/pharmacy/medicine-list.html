@@ -14,42 +14,7 @@
 <div class="app">
 
   <!-- SIDEBAR -->
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="brand__text">
-        <h1>Peoples Pharma</h1>
-        <span>{{ request.user.username }}</span>
-      </div>
-    </div>
-    <ul class="nav">
-      <li><a href="{% url 'pharmacy:sale_medicines' %}" class="nav__link">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h2l2.6 12.3a2 2 0 0 0 2 1.7h8.8a2 2 0 0 0 2-1.6L21 8H6"/></svg>
-        Sale Medicines
-      </a></li>
-      <li><a href="{% url 'pharmacy:wholesale' %}" class="nav__link">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18v4H3zM3 10h18v4H3zM3 17h18v4H3z"/></svg>
-        Wholesale
-      </a></li>
-      <li><a href="{% url 'pharmacy:pro_customer_sale' %}" class="nav__link">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0-3-3.85"/></svg>
-        Pro Customer Sale
-      </a></li>
-      <li><a href="{% url 'pharmacy:update_medicine' %}" class="nav__link">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><!-- Medical Cross --><path d="M12 8v8M8 12h8"/><!-- Refresh Loop --><path d="M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"/></svg>
-        Buy Medicine
-      </a></li>
-      <li><a href="{% url 'pharmacy:medicine_list' %}" class="nav__link is-active">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2"/></svg>
-        Medicine List
-        <span class="nav__pulse"></span>
-      </a></li>
-    </ul>
-    <div class="sidebar__spacer"></div>
-    <a href="{% url 'pharmacy:logout' %}" class="nav__logout">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
-      Logout
-    </a>
-  </aside>
+  {% include 'pharmacy/sidebar.html' %}
 
   <!-- MAIN -->
   <main class="main">
@@ -117,8 +82,7 @@
             <th>Company</th>
             <th>Product Type</th>
             <th class="num">Quantity</th>
-            <th class="num">Price / Unit</th>
-            <th class="num">Total Price</th>
+            <th class="num">Sale Price / Unit</th>
           </tr>
         </thead>
         <tbody>
@@ -140,13 +104,10 @@
               {% endif %}
             </td>
             <td class="num">৳{{ medicine.price_per_unit }}</td>
-            <td class="num">
-              ৳{{ medicine.total_price }}
-            </td>
           </tr>
           {% empty %}
           <tr>
-            <td colspan="7"
+            <td colspan="6"
               style="text-align:center; color:var(--ink-faint);
                      padding:40px; font-style:italic;">
               {% if search or selected_company %}
