@@ -22,3 +22,5 @@ data_backup_utf8.json
 
 # Environment
 .env
+# cPanel / Passenger
+tmp/

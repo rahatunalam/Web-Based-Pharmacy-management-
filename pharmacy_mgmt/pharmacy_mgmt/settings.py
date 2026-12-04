@@ -2,6 +2,16 @@ from pathlib import Path
 import os
 import dj_database_url
 
+# ── MySQL via PyMySQL (cPanel) ────────────────────────────
+# cPanel hosts usually can't build mysqlclient, so PyMySQL stands in for it.
+# Django checks the mysqlclient version, so report one it accepts.
+try:
+    import pymysql
+    pymysql.version_info = (2, 2, 1, 'final', 0)
+    pymysql.install_as_MySQLdb()
+except ImportError:
+    pass
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # ── .env file ─────────────────────────────────────────────
@@ -41,6 +51,9 @@ ALLOWED_HOSTS = os.environ.get(
 
 CSRF_TRUSTED_ORIGINS = [
     'https://*.up.railway.app',    # ← add this
+] + [
+    # Extra origins, e.g. CSRF_TRUSTED_ORIGINS=https://yourdomain.com
+    o for o in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') if o
 ]
 
 # ── Apps ──────────────────────────────────────────────────
@@ -123,10 +136,17 @@ STATICFILES_DIRS = [
 # Where collectstatic gathers everything for production
 STATIC_ROOT = BASE_DIR / 'staticfiles'             # ← add this
 
-# Whitenoise serves static files efficiently in production
-STATICFILES_STORAGE = (
-    'whitenoise.storage.CompressedManifestStaticFilesStorage'
-)                                                   # ← add this
+# Whitenoise serves static files efficiently in production.
+# Non-manifest storage: a {% static %} path to a missing file (e.g. the
+# commented-out add-medicine.js in add-salesman.html) won't raise a 500.
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage',
+    },
+}
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
